@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.6.0] - 2026-12-01
+
+### Changed
+- Cameras with privacy masks (Alcedo NVR app 0.6.0) no longer expose the raw RTSP stream. Their live view in Home Assistant is the masked MJPEG view of the app.
+
 ## [0.5.0] - 2026-12-01
 
 ### Added
