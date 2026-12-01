@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "Connect the Alcedo NVR app",
-        "description": "Usually you do not need this: Home Assistant finds the running Alcedo NVR app by itself (Settings → Devices & services → Discovered).\n\nFor a manual connection open the app (Settings → Apps → Alcedo NVR → Open web UI) and copy the values from **Connection for the integration**.",
+        "description": "Usually you do not need this: Home Assistant finds the running Alcedo NVR app by itself.\n\nFor a manual connection open the Alcedo NVR app and copy the values from **Connection for the integration** (Settings).",
         "data": {
           "host": "Host",
           "port": "Port",
@@ -136,7 +136,7 @@
       "camera_unreachable": "The camera does not answer. Check the address and that the camera is switched on and in the same network.",
       "invalid_camera_auth": "The camera rejected the login. Check username and password.",
       "invalid_address": "Please enter an IP address, a host name or an rtsp:// address.",
-      "app_update_required": "Please update the Alcedo NVR app first (Settings → Apps → Alcedo NVR) - it does not support the camera search yet.",
+      "app_update_required": "Please update the Alcedo NVR app first - this version does not support the camera search yet.",
       "invalid_stream_url": "The address must start with rtsp://"
     },
     "abort": {
@@ -154,7 +154,7 @@
     "step": {
       "init": {
         "title": "Alcedo NVR settings",
-        "description": "What do you want to change? Recording, AI and storage are set in the app itself (Settings → Apps → Alcedo NVR → Configuration).",
+        "description": "What do you want to change? Live view, recording, AI and privacy zones are set in the Alcedo app itself.",
         "menu_options": {
           "add_cameras": "Take over cameras from Home Assistant",
           "remove_cameras": "Remove cameras added via Home Assistant",
@@ -206,7 +206,7 @@
       },
       "discovery": {
         "title": "Automatic camera search",
-        "description": "When a new camera appears in Home Assistant, Alcedo offers it under **Settings → Devices & services → Discovered**. You confirm each camera once.",
+        "description": "New cameras in Home Assistant are offered automatically in the Alcedo app (Add camera). With this option they are also announced as a discovered device in Home Assistant, so you can take them over with one click.",
         "data": {
           "discover_cameras": "Offer new cameras automatically"
         }
@@ -280,7 +280,7 @@
       "camera_unreachable": "The camera does not answer. Check the address and that the camera is switched on and in the same network.",
       "invalid_camera_auth": "The camera rejected the login. Check username and password.",
       "invalid_address": "Please enter an IP address, a host name or an rtsp:// address.",
-      "app_update_required": "Please update the Alcedo NVR app first (Settings → Apps → Alcedo NVR) - it does not support the camera search yet.",
+      "app_update_required": "Please update the Alcedo NVR app first - this version does not support the camera search yet.",
       "invalid_stream_url": "The address must start with rtsp://"
     },
     "abort": {

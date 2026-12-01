@@ -84,6 +84,8 @@ class AlcedoCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 self.hass.config_entries.async_schedule_reload(self.config_entry.entry_id)
                 return
             await self.async_request_refresh()
+            # (re)connected: hand the app the Home Assistant cameras right away
+            self.config_entry.runtime_data.scanner.schedule(2)
             return
         if kind == "scan_request":
             # the web UI of the app wants to show the Home Assistant cameras

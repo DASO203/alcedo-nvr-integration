@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.7.2] - 2026-12-01
+
+### Changed
+- The Home Assistant cameras are sent to the Alcedo app right after the connection is established (before: up to 30 s after start), so "Add camera" in the app lists them immediately.
+- Texts without Home Assistant menu paths.
+
 ## [0.7.1] - 2026-12-01
 
 ### Changed
