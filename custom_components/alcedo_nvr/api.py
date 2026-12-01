@@ -81,6 +81,10 @@ class AlcedoClient:
             json={"address": address, "username": username, "password": password},
         )
 
+    async def offer_cameras(self, offers: list[dict[str, Any]]) -> None:
+        """Tell the app which Home Assistant cameras it could take over (web UI guide)."""
+        await self._request("POST", "/cameras/offers", json={"cameras": offers})
+
     async def remove_camera(self, camera: str) -> dict[str, Any]:
         return await self._request("DELETE", f"/cameras/{camera}")
 

@@ -56,6 +56,8 @@ Dazu kommen:
 | Generische Kamera, ONVIF, andere Kameras mit RTSP-Stream | die Stream-Adresse. INSTAR (`/11`) und Reolink-Pfade werden erkannt, der Substream dient der Bewegungserkennung. |
 | ring-mqtt | *Stream Source* des Info-Sensors. Ring wird nur bei Bedarf aufgenommen. |
 
+Auch die Alcedo-Oberfläche (Seitenleiste) zeigt diese Kameras unter *Add camera* direkt zum Ankreuzen an.
+
 **Später hinzugekommene Kameras** meldet Home Assistant unter **Einstellungen → Geräte & Dienste → Entdeckt** („Neue Kamera: Einfahrt“). **Hinzufügen** → Aufnahme und Erkennung wählen (*Automatisch* passt fast immer) → fertig. Mit **Ignorieren** wird die Kamera nie wieder angeboten.
 
 Unter **Alcedo NVR → Konfigurieren** findest du:

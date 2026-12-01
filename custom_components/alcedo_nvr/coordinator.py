@@ -85,6 +85,10 @@ class AlcedoCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 return
             await self.async_request_refresh()
             return
+        if kind == "scan_request":
+            # the web UI of the app wants to show the Home Assistant cameras
+            self.config_entry.runtime_data.scanner.schedule(0.5)
+            return
         if self.data is None:
             return
         data = {**self.data, "last_event": dict(self.data["last_event"])}

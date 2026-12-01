@@ -47,6 +47,8 @@ periods: [24, 72, 168]
    Cameras that are not in Home Assistant: **Add a camera manually** (see below)
 5. If pCloud Sync is installed: choose what is uploaded
 
+The Alcedo web UI (sidebar) also lists these cameras in *Add camera* – tick them and you are done.
+
 New cameras added to Home Assistant later appear under **Settings → Devices & services → Discovered** ("New camera: …"). Everything else is under **Alcedo NVR → Configure**.
 
 ## Cameras from Home Assistant

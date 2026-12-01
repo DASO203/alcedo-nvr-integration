@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.7.0] - 2026-12-01
+
+### Added
+- The cameras found in Home Assistant are also offered in the **Alcedo web UI** ("Add camera" guide and a hint on the live page). The integration sends them to the app (Alcedo NVR app 0.7.0) after start, when cameras are added, every 6 hours and whenever the guide is opened. This works even if *Automatic camera search* (the "Discovered" notifications) is switched off.
+
 ## [0.6.0] - 2026-12-01
 
 ### Changed

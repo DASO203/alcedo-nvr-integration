@@ -35,7 +35,7 @@ from homeassistant.helpers import (
 from homeassistant.helpers.event import async_call_later, async_track_time_interval
 from homeassistant.helpers.start import async_at_started
 
-from .api import AlcedoError
+from .api import AlcedoError, AlcedoNotSupported
 from .const import AUTO, CONF_DISCOVER_CAMERAS, DOMAIN
 
 if TYPE_CHECKING:
@@ -333,7 +333,11 @@ async def async_find_new_cameras(hass: HomeAssistant, entry: AlcedoConfigEntry) 
 
 
 class CameraScanner:
-    """Offers new Home Assistant cameras as "discovered" (Settings → Devices)."""
+    """Finds Home Assistant cameras that Alcedo does not record yet.
+
+    They are offered in two places: in the Alcedo web UI ("add camera" guide,
+    always) and as "discovered" in Home Assistant (option, default on).
+    """
 
     def __init__(self, hass: HomeAssistant, entry: AlcedoConfigEntry) -> None:
         self.hass = hass
@@ -342,9 +346,6 @@ class CameraScanner:
 
     @callback
     def async_start(self) -> None:
-        if not self.entry.options.get(CONF_DISCOVER_CAMERAS, True):
-            return
-
         @callback
         def _started(_hass: HomeAssistant) -> None:
             self.schedule(SCAN_DELAY)
@@ -382,12 +383,31 @@ class CameraScanner:
         self._cancel_later = async_call_later(self.hass, delay, _run)
 
     async def async_scan(self) -> int:
-        """Start a discovery flow for every camera Alcedo does not know yet."""
+        """Offer every camera Alcedo does not know yet (web UI + discovered)."""
         try:
             new = await async_find_new_cameras(self.hass, self.entry)
         except AlcedoError as err:
             _LOGGER.debug("Camera scan skipped, app not reachable: %s", err)
             return 0
+        try:
+            await self.entry.runtime_data.client.offer_cameras(
+                [
+                    {
+                        "key": cand.key,
+                        "name": cand.name,
+                        "origin": cand.origin,
+                        "address": cand.address,
+                        "camera": cand.payload(),
+                    }
+                    for cand in new
+                ]
+            )
+        except AlcedoNotSupported:
+            pass  # app older than 0.7.0
+        except AlcedoError as err:
+            _LOGGER.debug("Could not offer cameras to the app: %s", err)
+        if not self.entry.options.get(CONF_DISCOVER_CAMERAS, True):
+            return len(new)
         for cand in new:
             discovery_flow.async_create_flow(
                 self.hass,
