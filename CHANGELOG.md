@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.4.0] - 2026-12-01
+
+### Added
+- **Add a camera manually - guided**, during setup and under *Configure → Add a camera manually*. Only name, address (IP, host name or RTSP URL) and login are needed; the Alcedo app recognises the camera (Reolink incl. recorders with several channels, INSTAR, other RTSP cameras). No camera type to choose, no stream paths to look up. If no stream is found, the guide asks for the RTSP address and shows typical examples. Requires Alcedo NVR app 0.4.0.
+- Setup: if Home Assistant has no camera yet, or after taking over cameras, the guide offers to add more cameras manually.
+
+### Changed
+- *Configure → Take over cameras from Home Assistant* offers to add a camera manually when there is nothing to take over (instead of closing).
+
 ## [0.3.0] - 2026-11-25
 
 ### Added

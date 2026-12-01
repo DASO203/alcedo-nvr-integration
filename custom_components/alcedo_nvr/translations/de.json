@@ -22,7 +22,7 @@
       },
       "cameras": {
         "title": "Vorhandene Kameras übernehmen",
-        "description": "Home Assistant kennt bereits **{count}** Kamera(s), die Alcedo noch nicht aufnimmt. Alcedo übernimmt Stream-Adresse und Zugangsdaten, du musst nichts neu eintragen.\n\nWähle die Kameras, die Alcedo aufnehmen soll. Die Einstellungen darunter gelten für alle gewählten Kameras (pro Kamera später in den App-Optionen änderbar).",
+        "description": "Home Assistant kennt bereits **{count}** Kamera(s), die Alcedo noch nicht aufnimmt. Alcedo übernimmt Stream-Adresse und Zugangsdaten, du musst nichts neu eintragen.\n\nWähle die Kameras, die Alcedo aufnehmen soll. Die Einstellungen darunter gelten für alle gewählten Kameras (pro Kamera später in den App-Optionen änderbar).\n\nEine Kamera fehlt? Im nächsten Schritt kannst du Kameras manuell hinzufügen.",
         "data": {
           "cameras": "Kameras",
           "record": "Aufnahme",
@@ -61,12 +61,77 @@
           "detect": "Wer erkennt, dass etwas passiert. Bei Reolink ist die KI der Kamera am zuverlässigsten und kostet keine Rechenleistung.",
           "objects": "Nur diese Erkennungen lösen einen Alarm aus (Reolink-Kamera-KI). Die lokale KI prüft jeden Alarm danach noch einmal."
         }
+      },
+      "manual_camera": {
+        "title": "Kamera hinzufügen",
+        "description": "Gib an, wo die Kamera ist und wie man sich anmeldet. Alcedo erkennt die Kamera selbst (Reolink, INSTAR oder jede andere Kamera mit RTSP-Stream) - du musst weder den Kameratyp noch Stream-Pfade kennen.\n\n**Wo finde ich die Adresse?** In der App der Kamera oder in der Geräteliste deines Routers (z. B. `192.168.1.20`). Kennst du die Stream-Adresse, kannst du auch sie direkt eintragen (z. B. `rtsp://192.168.1.20:554/stream1`).",
+        "data": {
+          "name": "Name",
+          "address": "Adresse",
+          "username": "Benutzername",
+          "password": "Passwort"
+        },
+        "data_description": {
+          "name": "Wie die Kamera heißen soll, z. B. Einfahrt.",
+          "address": "IP-Adresse, Hostname oder rtsp://-Adresse der Kamera.",
+          "username": "Anmeldename der Kamera (bei Reolink und INSTAR meist: admin).",
+          "password": "Passwort der Kamera. Es wird nur in der Alcedo-App gespeichert."
+        }
+      },
+      "manual_search": {
+        "title": "Kamera wird gesucht",
+        "description": "Alcedo prüft `{address}` (Reolink, INSTAR, RTSP). Das kann bis zu einer Minute dauern."
+      },
+      "manual_stream": {
+        "title": "Stream-Adresse benötigt",
+        "description": "Die Kamera unter `{address}` antwortet, aber Alcedo hat ihren Videostream nicht automatisch gefunden.\n\nBitte gib die RTSP-Adresse ein. Sie steht in der Anleitung oder App der Kamera (oft unter Netzwerk / RTSP / ONVIF). Typische Beispiele:\n- `rtsp://IP:554/stream1` (TP-Link Tapo, viele andere)\n- `rtsp://IP:554/Streaming/Channels/101` (Hikvision)\n- `rtsp://IP:554/cam/realmonitor?channel=1&subtype=0` (Dahua, Amcrest)\n\nDie Anmeldedaten aus dem vorigen Schritt werden automatisch ergänzt.",
+        "data": {
+          "stream_url": "Stream-Adresse (RTSP)"
+        }
+      },
+      "manual_confirm": {
+        "title": "Kamera gefunden",
+        "description": "Gefunden: **{camera}** unter `{address}`.{warning}\n\nPrüfe den Namen und wähle, wie Alcedo mit dieser Kamera arbeiten soll.",
+        "data": {
+          "name": "Name",
+          "channels": "Kanäle",
+          "record": "Aufnahme",
+          "detect": "Alarmerkennung",
+          "objects": "Alarm bei"
+        },
+        "data_description": {
+          "channels": "Dieser Rekorder hat {channels} Kanäle. Jeder gewählte Kanal wird eine eigene Kamera.",
+          "record": "Wann Alcedo aufnimmt. „Automatisch“ passt für die meisten Kameras.",
+          "detect": "Wer erkennt, dass etwas passiert. Bei Reolink ist die KI der Kamera am zuverlässigsten und kostet keine Rechenleistung.",
+          "objects": "Nur diese Erkennungen lösen einen Alarm aus (Reolink-Kamera-KI). Die lokale KI prüft jeden Alarm danach noch einmal."
+        }
+      },
+      "cameras_none": {
+        "title": "Kameras hinzufügen",
+        "description": "Home Assistant kennt noch keine Kamera, die Alcedo übernehmen könnte.\n\nFüge jetzt eine Kamera hinzu - Alcedo erkennt sie anhand von Adresse und Anmeldedaten - oder mach ohne Kamera weiter und füge Kameras später unter **Konfigurieren** hinzu.",
+        "menu_options": {
+          "manual_camera": "Kamera manuell hinzufügen",
+          "pcloud": "Ohne Kamera weiter"
+        }
+      },
+      "cameras_more": {
+        "title": "Kameras",
+        "description": "Alcedo nimmt jetzt auf: **{added}**.\n\nHast du noch eine Kamera, die nicht in Home Assistant ist?",
+        "menu_options": {
+          "manual_camera": "Weitere Kamera manuell hinzufügen",
+          "pcloud": "Weiter"
+        }
       }
     },
     "error": {
       "cannot_connect": "Keine Verbindung zur Alcedo-NVR-App. Ist sie gestartet?",
       "invalid_auth": "Der API-Key wurde abgelehnt. Bitte erneut aus der Web-Oberfläche der App kopieren.",
-      "add_failed": "Die App hat die Kamera nicht angenommen. Details stehen im Protokoll der App."
+      "add_failed": "Die App hat die Kamera nicht angenommen. Details stehen im Protokoll der App.",
+      "camera_unreachable": "Die Kamera antwortet nicht. Prüfe die Adresse und ob die Kamera eingeschaltet und im selben Netzwerk ist.",
+      "invalid_camera_auth": "Die Kamera hat die Anmeldung abgelehnt. Prüfe Benutzername und Passwort.",
+      "invalid_address": "Bitte eine IP-Adresse, einen Hostnamen oder eine rtsp://-Adresse eingeben.",
+      "app_update_required": "Bitte zuerst die Alcedo-NVR-App aktualisieren (Einstellungen → Apps → Alcedo NVR) - sie unterstützt die Kamerasuche noch nicht.",
+      "invalid_stream_url": "Die Adresse muss mit rtsp:// beginnen."
     },
     "abort": {
       "already_configured": "Alcedo NVR ist bereits eingerichtet.",
@@ -74,6 +139,9 @@
       "camera_gone": "Diese Kamera gibt es in Home Assistant nicht mehr.",
       "camera_added": "{name} wurde zu Alcedo hinzugefügt. Die App startet ihre Kameras neu, die neuen Entitäten erscheinen in wenigen Sekunden.",
       "already_in_progress": "Diese Kamera wird bereits eingerichtet."
+    },
+    "progress": {
+      "probe": "Alcedo prüft die Kamera unter {address}. Das kann bis zu einer Minute dauern."
     }
   },
   "options": {
@@ -83,9 +151,10 @@
         "description": "Was möchtest du ändern? Aufnahme, KI und Speicher stellst du in der App selbst ein (Einstellungen → Apps → Alcedo NVR → Konfiguration).",
         "menu_options": {
           "add_cameras": "Kameras aus Home Assistant übernehmen",
-          "remove_cameras": "Übernommene Kameras entfernen",
+          "remove_cameras": "Über Home Assistant hinzugefügte Kameras entfernen",
           "pcloud": "pCloud-Upload & Archiv",
-          "discovery": "Automatische Kamerasuche"
+          "discovery": "Automatische Kamerasuche",
+          "manual_camera": "Kamera manuell hinzufügen"
         }
       },
       "add_cameras": {
@@ -133,17 +202,84 @@
         "data": {
           "discover_cameras": "Neue Kameras automatisch anbieten"
         }
+      },
+      "manual_camera": {
+        "title": "Kamera hinzufügen",
+        "description": "Gib an, wo die Kamera ist und wie man sich anmeldet. Alcedo erkennt die Kamera selbst (Reolink, INSTAR oder jede andere Kamera mit RTSP-Stream) - du musst weder den Kameratyp noch Stream-Pfade kennen.\n\n**Wo finde ich die Adresse?** In der App der Kamera oder in der Geräteliste deines Routers (z. B. `192.168.1.20`). Kennst du die Stream-Adresse, kannst du auch sie direkt eintragen (z. B. `rtsp://192.168.1.20:554/stream1`).",
+        "data": {
+          "name": "Name",
+          "address": "Adresse",
+          "username": "Benutzername",
+          "password": "Passwort"
+        },
+        "data_description": {
+          "name": "Wie die Kamera heißen soll, z. B. Einfahrt.",
+          "address": "IP-Adresse, Hostname oder rtsp://-Adresse der Kamera.",
+          "username": "Anmeldename der Kamera (bei Reolink und INSTAR meist: admin).",
+          "password": "Passwort der Kamera. Es wird nur in der Alcedo-App gespeichert."
+        }
+      },
+      "manual_search": {
+        "title": "Kamera wird gesucht",
+        "description": "Alcedo prüft `{address}` (Reolink, INSTAR, RTSP). Das kann bis zu einer Minute dauern."
+      },
+      "manual_stream": {
+        "title": "Stream-Adresse benötigt",
+        "description": "Die Kamera unter `{address}` antwortet, aber Alcedo hat ihren Videostream nicht automatisch gefunden.\n\nBitte gib die RTSP-Adresse ein. Sie steht in der Anleitung oder App der Kamera (oft unter Netzwerk / RTSP / ONVIF). Typische Beispiele:\n- `rtsp://IP:554/stream1` (TP-Link Tapo, viele andere)\n- `rtsp://IP:554/Streaming/Channels/101` (Hikvision)\n- `rtsp://IP:554/cam/realmonitor?channel=1&subtype=0` (Dahua, Amcrest)\n\nDie Anmeldedaten aus dem vorigen Schritt werden automatisch ergänzt.",
+        "data": {
+          "stream_url": "Stream-Adresse (RTSP)"
+        }
+      },
+      "manual_confirm": {
+        "title": "Kamera gefunden",
+        "description": "Gefunden: **{camera}** unter `{address}`.{warning}\n\nPrüfe den Namen und wähle, wie Alcedo mit dieser Kamera arbeiten soll.",
+        "data": {
+          "name": "Name",
+          "channels": "Kanäle",
+          "record": "Aufnahme",
+          "detect": "Alarmerkennung",
+          "objects": "Alarm bei"
+        },
+        "data_description": {
+          "channels": "Dieser Rekorder hat {channels} Kanäle. Jeder gewählte Kanal wird eine eigene Kamera.",
+          "record": "Wann Alcedo aufnimmt. „Automatisch“ passt für die meisten Kameras.",
+          "detect": "Wer erkennt, dass etwas passiert. Bei Reolink ist die KI der Kamera am zuverlässigsten und kostet keine Rechenleistung.",
+          "objects": "Nur diese Erkennungen lösen einen Alarm aus (Reolink-Kamera-KI). Die lokale KI prüft jeden Alarm danach noch einmal."
+        }
+      },
+      "manual_more": {
+        "title": "Kamera hinzugefügt",
+        "description": "Alcedo nimmt jetzt auf: **{added}**. Die App startet ihre Kameras neu; die neuen Entitäten erscheinen in wenigen Sekunden.",
+        "menu_options": {
+          "manual_camera": "Weitere Kamera hinzufügen",
+          "done": "Fertig"
+        }
+      },
+      "no_new_cameras": {
+        "title": "Kameras hinzufügen",
+        "description": "Alle Kameras aus Home Assistant nimmt Alcedo bereits auf. Du kannst eine Kamera manuell hinzufügen - Alcedo erkennt sie anhand von Adresse und Anmeldedaten.",
+        "menu_options": {
+          "manual_camera": "Kamera manuell hinzufügen",
+          "done": "Schließen"
+        }
       }
     },
     "error": {
       "cannot_connect": "Keine Verbindung zur Alcedo-NVR-App.",
-      "add_failed": "Die App hat die Kamera nicht angenommen. Details stehen im Protokoll der App."
+      "add_failed": "Die App hat die Kamera nicht angenommen. Details stehen im Protokoll der App.",
+      "camera_unreachable": "Die Kamera antwortet nicht. Prüfe die Adresse und ob die Kamera eingeschaltet und im selben Netzwerk ist.",
+      "invalid_camera_auth": "Die Kamera hat die Anmeldung abgelehnt. Prüfe Benutzername und Passwort.",
+      "invalid_address": "Bitte eine IP-Adresse, einen Hostnamen oder eine rtsp://-Adresse eingeben.",
+      "app_update_required": "Bitte zuerst die Alcedo-NVR-App aktualisieren (Einstellungen → Apps → Alcedo NVR) - sie unterstützt die Kamerasuche noch nicht.",
+      "invalid_stream_url": "Die Adresse muss mit rtsp:// beginnen."
     },
     "abort": {
       "not_loaded": "Alcedo NVR ist nicht geladen. Läuft die App?",
       "cannot_connect": "Keine Verbindung zur Alcedo-NVR-App.",
-      "no_new_cameras": "Es gibt keine Kameras in Home Assistant, die Alcedo noch nicht aufnimmt.",
       "no_managed_cameras": "Es wurden keine Kameras aus Home Assistant übernommen. Kameras aus den App-Optionen entfernst du in der App (Tab Konfiguration)."
+    },
+    "progress": {
+      "probe": "Alcedo prüft die Kamera unter {address}. Das kann bis zu einer Minute dauern."
     }
   },
   "selector": {

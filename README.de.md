@@ -45,6 +45,7 @@ Dazu kommen:
 3. Home Assistant meldet **„Neues Gerät gefunden: Alcedo NVR“** → **Hinzufügen**
    (Manuell: *Integration hinzufügen → Alcedo NVR*, dann Host und API-Key aus der Alcedo-Oberfläche → „Verbindung für die Integration“ eintragen)
 4. **Vorhandene Kameras übernehmen:** Der Assistent listet alle Kameras, die Home Assistant schon kennt. Haken setzen, fertig. Zugangsdaten musst du nicht erneut eingeben.
+   Kameras, die nicht in Home Assistant sind: **Kamera manuell hinzufügen** (siehe unten).
 5. **pCloud** (nur wenn pCloud Sync installiert ist): auswählen, was hochgeladen wird.
 
 ## Kameras aus Home Assistant übernehmen
@@ -59,11 +60,22 @@ Dazu kommen:
 
 Unter **Alcedo NVR → Konfigurieren** findest du:
 - *Kameras aus Home Assistant übernehmen* (auch ignorierte)
+- *Kamera manuell hinzufügen*
 - *Übernommene Kameras entfernen*
 - *pCloud-Upload & Archiv*
 - *Automatische Kamerasuche* an/aus
 
 Zugangsdaten gehen nur an die Alcedo-App in deinem lokalen Netz und erscheinen nie in Dialogen oder Logs. Kameras ohne RTSP-Stream (z. B. die Ring-Integration von Home Assistant, die nur WebRTC kann) können nicht übernommen werden. Für Ring brauchst du ring-mqtt.
+
+## Kamera manuell hinzufügen (geführt)
+
+Für Kameras, die nicht in Home Assistant sind: beim Einrichten oder unter **Alcedo NVR → Konfigurieren → Kamera manuell hinzufügen**.
+
+1. **Name**, **Adresse** (IP, Hostname oder `rtsp://`-Adresse) und **Zugangsdaten** der Kamera eingeben
+2. Alcedo schaut sich die Kamera an und erkennt sie selbst – Reolink (auch Rekorder mit mehreren Kanälen), INSTAR oder jede andere Kamera mit RTSP-Stream. Einen Kameratyp wählst du nicht aus.
+3. Ergebnis prüfen (z. B. *Gefunden: Reolink RLC-810A*), Aufnahme und Alarmerkennung wählen → fertig
+
+Antwortet die Kamera, aber es wird kein Videostream gefunden, fragt der Assistent nach der RTSP-Adresse und zeigt typische Beispiele. Wird eine Reolink-Kamera gefunden, die kein Video liefert, ist RTSP in der Kamera ausgeschaltet – der Assistent sagt dir, wo du es einschaltest. Benötigt die Alcedo-NVR-App 0.4.0.
 
 ## Dashboard-Karte
 

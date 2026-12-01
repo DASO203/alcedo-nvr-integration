@@ -44,6 +44,7 @@ periods: [24, 72, 168]
 3. Home Assistant shows **"New device discovered: Alcedo NVR"** → **Add**
    (manual: *Add integration → Alcedo NVR*, host and API key from the Alcedo web UI)
 4. The setup lists the cameras Home Assistant already knows → select the ones Alcedo should record
+   Cameras that are not in Home Assistant: **Add a camera manually** (see below)
 5. If pCloud Sync is installed: choose what is uploaded
 
 New cameras added to Home Assistant later appear under **Settings → Devices & services → Discovered** ("New camera: …"). Everything else is under **Alcedo NVR → Configure**.
@@ -57,6 +58,16 @@ New cameras added to Home Assistant later appear under **Settings → Devices & 
 | ring-mqtt | *Stream Source* of the camera info sensor → Ring is recorded on demand only |
 
 Credentials are only passed to the Alcedo app in your local network and are never shown in dialogs or logs. Cameras without an RTSP stream (e.g. the Ring core integration, which uses WebRTC only) cannot be offered.
+
+## Add a camera manually (guided)
+
+For cameras that are not in Home Assistant: during setup or under **Alcedo NVR → Configure → Add a camera manually**.
+
+1. Enter a **name**, the **address** (IP, host name or `rtsp://` address) and the camera's **login**
+2. Alcedo looks at the camera and recognises it by itself – Reolink (incl. recorders with several channels), INSTAR or any other camera with an RTSP stream. You do not choose a camera type.
+3. Check the result (e.g. *Found: Reolink RLC-810A*), choose recording and alarm detection → done
+
+If the camera answers but no video stream is found, the guide asks for the RTSP address and shows typical examples. If a Reolink camera is found but delivers no video, RTSP is switched off in the camera – the guide tells you where to switch it on. Requires Alcedo NVR app 0.4.0.
 
 ## pCloud
 

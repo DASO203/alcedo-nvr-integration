@@ -3,6 +3,7 @@
 Setup (usually automatic, the app announces itself):
   1. connect to the app
   2. take over cameras that already exist in Home Assistant (optional)
+     and/or add cameras manually (guided, the app recognises the camera)
   3. pCloud upload (only if pCloud Sync is installed)
 
 Later, new Home Assistant cameras appear as "discovered" (one confirmation
@@ -59,6 +60,7 @@ from .const import (
     RECORD_MODES,
 )
 from .discovery import Candidate, async_find_cameras, not_in_alcedo
+from .manual_flow import ManualCameraSteps
 
 if TYPE_CHECKING:
     from . import AlcedoConfigEntry
@@ -168,7 +170,7 @@ async def _add(client: AlcedoClient, cands: list[Candidate], user_input: dict[st
     )
 
 
-class AlcedoConfigFlow(ConfigFlow, domain=DOMAIN):
+class AlcedoConfigFlow(ManualCameraSteps, ConfigFlow, domain=DOMAIN):
     """Handle a config flow."""
 
     VERSION = 1
@@ -187,6 +189,15 @@ class AlcedoConfigFlow(ConfigFlow, domain=DOMAIN):
             self._data[CONF_PORT],
             self._data[CONF_API_KEY],
         )
+
+    def _alcedo_client(self) -> AlcedoClient:
+        return self._client()
+
+    def _camera_settings(self) -> dict[Any, Any]:
+        return _camera_settings_schema({})
+
+    async def _manual_finished(self) -> ConfigFlowResult:
+        return await self.async_step_cameras_more()
 
     async def _test(self) -> str | None:
         try:
@@ -264,7 +275,8 @@ class AlcedoConfigFlow(ConfigFlow, domain=DOMAIN):
                 except AlcedoError:
                     errors["base"] = "add_failed"
             if not errors:
-                return await self.async_step_pcloud()
+                self._manual_added = [c.name for c in chosen]
+                return await self.async_step_cameras_more()
         else:
             try:
                 found = not_in_alcedo(await async_find_cameras(self.hass), await client.cameras())
@@ -272,7 +284,7 @@ class AlcedoConfigFlow(ConfigFlow, domain=DOMAIN):
                 found = []
             self._candidates = {c.key: c for c in found}
             if not found:
-                return await self.async_step_pcloud()
+                return await self.async_step_cameras_none()
         return self.async_show_form(
             step_id="cameras",
             data_schema=vol.Schema(
@@ -292,6 +304,24 @@ class AlcedoConfigFlow(ConfigFlow, domain=DOMAIN):
             ),
             description_placeholders={"count": str(len(self._candidates))},
             errors=errors,
+        )
+
+    async def async_step_cameras_none(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """No camera in Home Assistant yet: add one manually or continue."""
+        return self.async_show_menu(
+            step_id="cameras_none", menu_options=["manual_camera", "pcloud"]
+        )
+
+    async def async_step_cameras_more(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """After adding cameras: add another one manually or continue."""
+        return self.async_show_menu(
+            step_id="cameras_more",
+            menu_options=["manual_camera", "pcloud"],
+            description_placeholders={"added": self._added_text()},
         )
 
     # ----------------------------------------------------------- 3 pCloud
@@ -368,7 +398,7 @@ class AlcedoConfigFlow(ConfigFlow, domain=DOMAIN):
         return AlcedoOptionsFlow()
 
 
-class AlcedoOptionsFlow(OptionsFlow):
+class AlcedoOptionsFlow(ManualCameraSteps, OptionsFlow):
     """Configure: cameras, pCloud, automatic camera search."""
 
     def __init__(self) -> None:
@@ -381,12 +411,29 @@ class AlcedoOptionsFlow(OptionsFlow):
     def _save(self, changes: dict[str, Any] | None = None) -> ConfigFlowResult:
         return self.async_create_entry(data={**self.config_entry.options, **(changes or {})})
 
+    def _alcedo_client(self) -> AlcedoClient:
+        return self._client
+
+    def _camera_settings(self) -> dict[Any, Any]:
+        return _camera_settings_schema({})
+
+    async def _manual_finished(self) -> ConfigFlowResult:
+        return self.async_show_menu(
+            step_id="manual_more",
+            menu_options=["manual_camera", "done"],
+            description_placeholders={"added": self._added_text()},
+        )
+
+    async def async_step_done(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Close the dialog."""
+        return self._save()
+
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if self.config_entry.state is not ConfigEntryState.LOADED:
             return self.async_abort(reason="not_loaded")
         return self.async_show_menu(
             step_id="init",
-            menu_options=["add_cameras", "remove_cameras", "pcloud", "discovery"],
+            menu_options=["add_cameras", "manual_camera", "remove_cameras", "pcloud", "discovery"],
         )
 
     async def async_step_add_cameras(
@@ -412,7 +459,9 @@ class AlcedoOptionsFlow(OptionsFlow):
                 return self.async_abort(reason="cannot_connect")
             self._candidates = {c.key: c for c in found}
             if not found:
-                return self.async_abort(reason="no_new_cameras")
+                return self.async_show_menu(
+                    step_id="no_new_cameras", menu_options=["manual_camera", "done"]
+                )
         return self.async_show_form(
             step_id="add_cameras",
             data_schema=vol.Schema(

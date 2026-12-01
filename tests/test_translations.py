@@ -35,3 +35,23 @@ def test_manifest():
     assert list(manifest)[:2] == ["domain", "name"]
     assert list(manifest)[2:] == sorted(list(manifest)[2:])
     assert (BASE / "brand" / "icon.png").is_file()
+
+
+def test_flow_steps_have_texts():
+    """Every form / menu step of the flows has a title in strings.json."""
+    import re
+
+    strings = json.loads((BASE / "strings.json").read_text(encoding="utf-8"))
+    source = (BASE / "config_flow.py").read_text(encoding="utf-8") + (
+        BASE / "manual_flow.py"
+    ).read_text(encoding="utf-8")
+    shared = {"manual_camera", "manual_search", "manual_stream", "manual_confirm"}
+    for step in set(re.findall(r'step_id="([a-z_]+)"', source)):
+        sections = [s for s in ("config", "options") if step in strings[s]["step"]]
+        assert sections, step
+        if step in shared:
+            assert sections == ["config", "options"], step
+    for section in ("config", "options"):
+        for name, step in strings[section]["step"].items():
+            for option in step.get("menu_options", {}):
+                assert f"async_step_{option}" in source, (section, name, option)

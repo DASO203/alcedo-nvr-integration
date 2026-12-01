@@ -12,6 +12,7 @@ import aiohttp
 
 _LOGGER = logging.getLogger(__name__)
 TIMEOUT = aiohttp.ClientTimeout(total=20)
+PROBE_TIMEOUT = aiohttp.ClientTimeout(total=120)
 
 
 class AlcedoError(Exception):
@@ -22,6 +23,10 @@ class AlcedoAuthError(AlcedoError):
     """API key rejected."""
 
 
+class AlcedoNotSupported(AlcedoError):
+    """The app is too old for this request (HTTP 404)."""
+
+
 class AlcedoClient:
     """Thin async client. The API key is sent as Bearer header only."""
 
@@ -30,13 +35,17 @@ class AlcedoClient:
         self.base = f"http://{host}:{port}/api"
         self._headers = {"Authorization": f"Bearer {api_key}"}
 
-    async def _request(self, method: str, path: str, **kwargs: Any) -> Any:
+    async def _request(
+        self, method: str, path: str, timeout: aiohttp.ClientTimeout = TIMEOUT, **kwargs: Any
+    ) -> Any:
         try:
             async with self._session.request(
-                method, f"{self.base}{path}", headers=self._headers, timeout=TIMEOUT, **kwargs
+                method, f"{self.base}{path}", headers=self._headers, timeout=timeout, **kwargs
             ) as resp:
                 if resp.status == 401:
                     raise AlcedoAuthError("API key rejected")
+                if resp.status == 404:
+                    raise AlcedoNotSupported(f"{path}: not found")
                 if resp.status in (400, 409):
                     raise AlcedoError((await resp.text())[:300] or f"HTTP {resp.status}")
                 resp.raise_for_status()
@@ -62,6 +71,15 @@ class AlcedoClient:
     async def add_cameras(self, cameras: list[dict[str, Any]]) -> dict[str, Any]:
         """Add cameras taken over from Home Assistant (the app restarts its cameras)."""
         return await self._request("POST", "/cameras", json={"cameras": cameras})
+
+    async def probe_camera(self, address: str, username: str, password: str) -> dict[str, Any]:
+        """Let the app recognise a camera (Reolink / INSTAR / RTSP). Takes up to a minute."""
+        return await self._request(
+            "POST",
+            "/cameras/probe",
+            timeout=PROBE_TIMEOUT,
+            json={"address": address, "username": username, "password": password},
+        )
 
     async def remove_camera(self, camera: str) -> dict[str, Any]:
         return await self._request("DELETE", f"/cameras/{camera}")

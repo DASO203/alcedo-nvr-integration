@@ -22,7 +22,7 @@
       },
       "cameras": {
         "title": "Take over existing cameras",
-        "description": "Home Assistant already knows **{count}** camera(s) that Alcedo does not record yet. Alcedo uses their stream address and login; you do not have to enter anything again.\n\nSelect the cameras Alcedo should record. The settings below apply to all selected cameras (you can change them per camera later in the app options).",
+        "description": "Home Assistant already knows **{count}** camera(s) that Alcedo does not record yet. Alcedo uses their stream address and login; you do not have to enter anything again.\n\nSelect the cameras Alcedo should record. The settings below apply to all selected cameras (you can change them per camera later in the app options).\n\nA camera is missing? In the next step you can add cameras manually.",
         "data": {
           "cameras": "Cameras",
           "record": "Recording",
@@ -61,12 +61,77 @@
           "detect": "Who decides that something happens. With Reolink the camera's own AI is the most reliable and costs no CPU.",
           "objects": "Only these detections start an alarm (Reolink camera AI). The local AI later checks every alarm again."
         }
+      },
+      "manual_camera": {
+        "title": "Add a camera",
+        "description": "Enter where the camera is and how to log in. Alcedo recognises the camera by itself (Reolink, INSTAR or any other camera with an RTSP stream) - you do not need to know the camera type or stream paths.\n\n**Where do I find the address?** In the camera's app or your router's device list (e.g. `192.168.1.20`). If you know the stream address, you can also enter it directly (e.g. `rtsp://192.168.1.20:554/stream1`).",
+        "data": {
+          "name": "Name",
+          "address": "Address",
+          "username": "Username",
+          "password": "Password"
+        },
+        "data_description": {
+          "name": "How the camera should be called, e.g. Driveway.",
+          "address": "IP address, host name or rtsp:// address of the camera.",
+          "username": "Login of the camera (Reolink and INSTAR usually: admin).",
+          "password": "Password of the camera. It is only stored in the Alcedo app."
+        }
+      },
+      "manual_search": {
+        "title": "Looking for the camera",
+        "description": "Alcedo checks `{address}` (Reolink, INSTAR, RTSP). This can take up to a minute."
+      },
+      "manual_stream": {
+        "title": "Stream address needed",
+        "description": "The camera at `{address}` answers, but Alcedo could not find its video stream automatically.\n\nPlease enter the RTSP address. You find it in the camera's manual or app (often under network / RTSP / ONVIF). Typical examples:\n- `rtsp://IP:554/stream1` (TP-Link Tapo, many others)\n- `rtsp://IP:554/Streaming/Channels/101` (Hikvision)\n- `rtsp://IP:554/cam/realmonitor?channel=1&subtype=0` (Dahua, Amcrest)\n\nThe login from the previous step is added automatically.",
+        "data": {
+          "stream_url": "Stream address (RTSP)"
+        }
+      },
+      "manual_confirm": {
+        "title": "Camera found",
+        "description": "Found: **{camera}** at `{address}`.{warning}\n\nCheck the name and choose how Alcedo should work with this camera.",
+        "data": {
+          "name": "Name",
+          "channels": "Channels",
+          "record": "Recording",
+          "detect": "Alarm detection",
+          "objects": "Alarm for"
+        },
+        "data_description": {
+          "channels": "This recorder has {channels} channels. Each selected channel becomes its own camera.",
+          "record": "When Alcedo records. 'Automatic' fits most cameras.",
+          "detect": "Who decides that something happens. With Reolink the camera's own AI is the most reliable and costs no CPU.",
+          "objects": "Only these detections start an alarm (Reolink camera AI). The local AI later checks every alarm again."
+        }
+      },
+      "cameras_none": {
+        "title": "Add cameras",
+        "description": "Home Assistant does not know any camera that Alcedo could take over yet.\n\nAdd a camera now - Alcedo recognises it from its address and login - or continue and add cameras later under **Configure**.",
+        "menu_options": {
+          "manual_camera": "Add a camera manually",
+          "pcloud": "Continue without camera"
+        }
+      },
+      "cameras_more": {
+        "title": "Cameras",
+        "description": "Alcedo now records: **{added}**.\n\nDo you have another camera that is not in Home Assistant?",
+        "menu_options": {
+          "manual_camera": "Add another camera manually",
+          "pcloud": "Continue"
+        }
       }
     },
     "error": {
       "cannot_connect": "Cannot connect to the Alcedo NVR app. Is it started?",
       "invalid_auth": "The API key was rejected. Copy it again from the app's web UI.",
-      "add_failed": "The app did not accept the camera. Details are in the app log."
+      "add_failed": "The app did not accept the camera. Details are in the app log.",
+      "camera_unreachable": "The camera does not answer. Check the address and that the camera is switched on and in the same network.",
+      "invalid_camera_auth": "The camera rejected the login. Check username and password.",
+      "invalid_address": "Please enter an IP address, a host name or an rtsp:// address.",
+      "app_update_required": "Please update the Alcedo NVR app first (Settings → Apps → Alcedo NVR) - it does not support the camera search yet.",
+      "invalid_stream_url": "The address must start with rtsp://"
     },
     "abort": {
       "already_configured": "Alcedo NVR is already set up.",
@@ -74,6 +139,9 @@
       "camera_gone": "This camera no longer exists in Home Assistant.",
       "camera_added": "{name} was added to Alcedo. The app restarts its cameras; the new entities appear within a few seconds.",
       "already_in_progress": "This camera is already being set up."
+    },
+    "progress": {
+      "probe": "Alcedo checks the camera at {address}. This can take up to a minute."
     }
   },
   "options": {
@@ -83,9 +151,10 @@
         "description": "What do you want to change? Recording, AI and storage are set in the app itself (Settings → Apps → Alcedo NVR → Configuration).",
         "menu_options": {
           "add_cameras": "Take over cameras from Home Assistant",
-          "remove_cameras": "Remove taken-over cameras",
+          "remove_cameras": "Remove cameras added via Home Assistant",
           "pcloud": "pCloud upload & archive",
-          "discovery": "Automatic camera search"
+          "discovery": "Automatic camera search",
+          "manual_camera": "Add a camera manually"
         }
       },
       "add_cameras": {
@@ -133,17 +202,84 @@
         "data": {
           "discover_cameras": "Offer new cameras automatically"
         }
+      },
+      "manual_camera": {
+        "title": "Add a camera",
+        "description": "Enter where the camera is and how to log in. Alcedo recognises the camera by itself (Reolink, INSTAR or any other camera with an RTSP stream) - you do not need to know the camera type or stream paths.\n\n**Where do I find the address?** In the camera's app or your router's device list (e.g. `192.168.1.20`). If you know the stream address, you can also enter it directly (e.g. `rtsp://192.168.1.20:554/stream1`).",
+        "data": {
+          "name": "Name",
+          "address": "Address",
+          "username": "Username",
+          "password": "Password"
+        },
+        "data_description": {
+          "name": "How the camera should be called, e.g. Driveway.",
+          "address": "IP address, host name or rtsp:// address of the camera.",
+          "username": "Login of the camera (Reolink and INSTAR usually: admin).",
+          "password": "Password of the camera. It is only stored in the Alcedo app."
+        }
+      },
+      "manual_search": {
+        "title": "Looking for the camera",
+        "description": "Alcedo checks `{address}` (Reolink, INSTAR, RTSP). This can take up to a minute."
+      },
+      "manual_stream": {
+        "title": "Stream address needed",
+        "description": "The camera at `{address}` answers, but Alcedo could not find its video stream automatically.\n\nPlease enter the RTSP address. You find it in the camera's manual or app (often under network / RTSP / ONVIF). Typical examples:\n- `rtsp://IP:554/stream1` (TP-Link Tapo, many others)\n- `rtsp://IP:554/Streaming/Channels/101` (Hikvision)\n- `rtsp://IP:554/cam/realmonitor?channel=1&subtype=0` (Dahua, Amcrest)\n\nThe login from the previous step is added automatically.",
+        "data": {
+          "stream_url": "Stream address (RTSP)"
+        }
+      },
+      "manual_confirm": {
+        "title": "Camera found",
+        "description": "Found: **{camera}** at `{address}`.{warning}\n\nCheck the name and choose how Alcedo should work with this camera.",
+        "data": {
+          "name": "Name",
+          "channels": "Channels",
+          "record": "Recording",
+          "detect": "Alarm detection",
+          "objects": "Alarm for"
+        },
+        "data_description": {
+          "channels": "This recorder has {channels} channels. Each selected channel becomes its own camera.",
+          "record": "When Alcedo records. 'Automatic' fits most cameras.",
+          "detect": "Who decides that something happens. With Reolink the camera's own AI is the most reliable and costs no CPU.",
+          "objects": "Only these detections start an alarm (Reolink camera AI). The local AI later checks every alarm again."
+        }
+      },
+      "manual_more": {
+        "title": "Camera added",
+        "description": "Alcedo now records: **{added}**. The app restarts its cameras; the new entities appear within a few seconds.",
+        "menu_options": {
+          "manual_camera": "Add another camera",
+          "done": "Done"
+        }
+      },
+      "no_new_cameras": {
+        "title": "Add cameras",
+        "description": "All cameras in Home Assistant are already recorded by Alcedo. You can add a camera manually - Alcedo recognises it from its address and login.",
+        "menu_options": {
+          "manual_camera": "Add a camera manually",
+          "done": "Close"
+        }
       }
     },
     "error": {
       "cannot_connect": "Cannot connect to the Alcedo NVR app.",
-      "add_failed": "The app did not accept the camera. Details are in the app log."
+      "add_failed": "The app did not accept the camera. Details are in the app log.",
+      "camera_unreachable": "The camera does not answer. Check the address and that the camera is switched on and in the same network.",
+      "invalid_camera_auth": "The camera rejected the login. Check username and password.",
+      "invalid_address": "Please enter an IP address, a host name or an rtsp:// address.",
+      "app_update_required": "Please update the Alcedo NVR app first (Settings → Apps → Alcedo NVR) - it does not support the camera search yet.",
+      "invalid_stream_url": "The address must start with rtsp://"
     },
     "abort": {
       "not_loaded": "Alcedo NVR is not loaded. Is the app running?",
       "cannot_connect": "Cannot connect to the Alcedo NVR app.",
-      "no_new_cameras": "There are no cameras in Home Assistant that Alcedo does not record yet.",
       "no_managed_cameras": "No cameras were taken over from Home Assistant. Cameras from the app options are removed in the app (Configuration tab)."
+    },
+    "progress": {
+      "probe": "Alcedo checks the camera at {address}. This can take up to a minute."
     }
   },
   "selector": {
