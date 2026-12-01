@@ -24,12 +24,14 @@
         "title": "Vorhandene Kameras übernehmen",
         "description": "Home Assistant kennt bereits **{count}** Kamera(s), die Alcedo noch nicht aufnimmt. Alcedo übernimmt Stream-Adresse und Zugangsdaten, du musst nichts neu eintragen.\n\nWähle die Kameras, die Alcedo aufnehmen soll. Die Einstellungen darunter gelten für alle gewählten Kameras (pro Kamera später in den App-Optionen änderbar).\n\nEine Kamera fehlt? Im nächsten Schritt kannst du Kameras manuell hinzufügen.",
         "data": {
+          "capture": "Was ein Alarm speichert",
           "cameras": "Kameras",
           "record": "Aufnahme",
           "detect": "Alarmerkennung",
           "objects": "Alarm bei"
         },
         "data_description": {
+          "capture": "Video: ein Clip mit ein paar Sekunden Vorlauf. Bilder: bis zu 10 Bilder (1 pro Sekunde) - keine Daueraufnahme, spart Speicher und Rechenleistung. Beides: Clip und Bilder.",
           "cameras": "Name · Quelle · Adresse",
           "record": "Wann Alcedo aufnimmt. „Automatisch“ passt für die meisten Kameras.",
           "detect": "Wer erkennt, dass etwas passiert. Bei Reolink ist die KI der Kamera am zuverlässigsten und kostet keine Rechenleistung.",
@@ -52,11 +54,13 @@
         "title": "Neue Kamera: {name}",
         "description": "**{name}** ({origin}, `{address}`) ist in Home Assistant vorhanden, wird aber noch nicht von Alcedo aufgenommen.\n\nSoll Alcedo sie aufnehmen und ihre Alarme prüfen? Alcedo nutzt den vorhandenen Stream und die Zugangsdaten. Wähle **Ignorieren**, wenn diese Kamera nie wieder angeboten werden soll.",
         "data": {
+          "capture": "Was ein Alarm speichert",
           "record": "Aufnahme",
           "detect": "Alarmerkennung",
           "objects": "Alarm bei"
         },
         "data_description": {
+          "capture": "Video: ein Clip mit ein paar Sekunden Vorlauf. Bilder: bis zu 10 Bilder (1 pro Sekunde) - keine Daueraufnahme, spart Speicher und Rechenleistung. Beides: Clip und Bilder.",
           "record": "Wann Alcedo aufnimmt. „Automatisch“ passt für die meisten Kameras.",
           "detect": "Wer erkennt, dass etwas passiert. Bei Reolink ist die KI der Kamera am zuverlässigsten und kostet keine Rechenleistung.",
           "objects": "Nur diese Erkennungen lösen einen Alarm aus (Reolink-Kamera-KI). Die lokale KI prüft jeden Alarm danach noch einmal."
@@ -93,6 +97,7 @@
         "title": "Kamera gefunden",
         "description": "Gefunden: **{camera}** unter `{address}`.{warning}\n\nPrüfe den Namen und wähle, wie Alcedo mit dieser Kamera arbeiten soll.",
         "data": {
+          "capture": "Was ein Alarm speichert",
           "name": "Name",
           "channels": "Kanäle",
           "record": "Aufnahme",
@@ -100,6 +105,7 @@
           "objects": "Alarm bei"
         },
         "data_description": {
+          "capture": "Video: ein Clip mit ein paar Sekunden Vorlauf. Bilder: bis zu 10 Bilder (1 pro Sekunde) - keine Daueraufnahme, spart Speicher und Rechenleistung. Beides: Clip und Bilder.",
           "channels": "Dieser Rekorder hat {channels} Kanäle. Jeder gewählte Kanal wird eine eigene Kamera.",
           "record": "Wann Alcedo aufnimmt. „Automatisch“ passt für die meisten Kameras.",
           "detect": "Wer erkennt, dass etwas passiert. Bei Reolink ist die KI der Kamera am zuverlässigsten und kostet keine Rechenleistung.",
@@ -161,12 +167,14 @@
         "title": "Kameras aus Home Assistant übernehmen",
         "description": "Diese Kameras sind in Home Assistant vorhanden (z. B. über die Reolink-Integration, Generische Kamera oder ring-mqtt), werden aber noch nicht von Alcedo aufgenommen.",
         "data": {
+          "capture": "Was ein Alarm speichert",
           "cameras": "Kameras",
           "record": "Aufnahme",
           "detect": "Alarmerkennung",
           "objects": "Alarm bei"
         },
         "data_description": {
+          "capture": "Video: ein Clip mit ein paar Sekunden Vorlauf. Bilder: bis zu 10 Bilder (1 pro Sekunde) - keine Daueraufnahme, spart Speicher und Rechenleistung. Beides: Clip und Bilder.",
           "cameras": "Name · Quelle · Adresse",
           "record": "Wann Alcedo aufnimmt. „Automatisch“ passt für die meisten Kameras.",
           "detect": "Wer erkennt, dass etwas passiert. Bei Reolink ist die KI der Kamera am zuverlässigsten und kostet keine Rechenleistung.",
@@ -234,6 +242,7 @@
         "title": "Kamera gefunden",
         "description": "Gefunden: **{camera}** unter `{address}`.{warning}\n\nPrüfe den Namen und wähle, wie Alcedo mit dieser Kamera arbeiten soll.",
         "data": {
+          "capture": "Was ein Alarm speichert",
           "name": "Name",
           "channels": "Kanäle",
           "record": "Aufnahme",
@@ -241,6 +250,7 @@
           "objects": "Alarm bei"
         },
         "data_description": {
+          "capture": "Video: ein Clip mit ein paar Sekunden Vorlauf. Bilder: bis zu 10 Bilder (1 pro Sekunde) - keine Daueraufnahme, spart Speicher und Rechenleistung. Beides: Clip und Bilder.",
           "channels": "Dieser Rekorder hat {channels} Kanäle. Jeder gewählte Kanal wird eine eigene Kamera.",
           "record": "Wann Alcedo aufnimmt. „Automatisch“ passt für die meisten Kameras.",
           "detect": "Wer erkennt, dass etwas passiert. Bei Reolink ist die KI der Kamera am zuverlässigsten und kostet keine Rechenleistung.",
@@ -314,6 +324,13 @@
         "vehicle": "Fahrzeuge",
         "animal": "Tiere",
         "motion": "Jede Bewegung"
+      }
+    },
+    "capture": {
+      "options": {
+        "both": "Video und Bilder (empfohlen)",
+        "video": "Nur Video",
+        "images": "Nur Bilder (Bildserie, keine Aufnahme)"
       }
     }
   },

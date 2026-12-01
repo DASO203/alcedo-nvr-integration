@@ -42,12 +42,14 @@ from homeassistant.helpers.service_info.hassio import HassioServiceInfo
 from .api import AlcedoAuthError, AlcedoClient, AlcedoError
 from .const import (
     AUTO,
+    CAPTURE_MODES,
     CONF_API_KEY,
     CONF_DISCOVER_CAMERAS,
     CONF_PCLOUD_ARCHIVE,
     CONF_PCLOUD_MODE,
     CONF_PCLOUD_SNAPSHOT,
     CONF_PCLOUD_SUBFOLDER,
+    DEFAULT_CAPTURE,
     DEFAULT_PCLOUD_SUBFOLDER,
     DEFAULT_PORT,
     DETECT_MODES,
@@ -71,6 +73,7 @@ CONF_CAMERAS = "cameras"
 CONF_RECORD = "record"
 CONF_DETECT = "detect"
 CONF_OBJECTS = "objects"
+CONF_CAPTURE = "capture"
 
 _ORIGIN = {
     "de": {
@@ -123,6 +126,9 @@ def _pcloud_installed(hass: HomeAssistant) -> bool:
 
 def _camera_settings_schema(defaults: dict[str, Any]) -> dict[Any, Any]:
     return {
+        vol.Required(CONF_CAPTURE, default=defaults.get(CONF_CAPTURE, DEFAULT_CAPTURE)): _select(
+            CONF_CAPTURE, CAPTURE_MODES
+        ),
         vol.Required(CONF_RECORD, default=defaults.get(CONF_RECORD, AUTO)): _select(
             CONF_RECORD, RECORD_MODES
         ),
@@ -164,6 +170,7 @@ async def _add(client: AlcedoClient, cands: list[Candidate], user_input: dict[st
                 user_input.get(CONF_RECORD, AUTO),
                 user_input.get(CONF_DETECT, AUTO),
                 user_input.get(CONF_OBJECTS),
+                user_input.get(CONF_CAPTURE),
             )
             for c in cands
         ]

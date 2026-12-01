@@ -24,12 +24,14 @@
         "title": "Take over existing cameras",
         "description": "Home Assistant already knows **{count}** camera(s) that Alcedo does not record yet. Alcedo uses their stream address and login; you do not have to enter anything again.\n\nSelect the cameras Alcedo should record. The settings below apply to all selected cameras (you can change them per camera later in the app options).\n\nA camera is missing? In the next step you can add cameras manually.",
         "data": {
+          "capture": "What an alarm keeps",
           "cameras": "Cameras",
           "record": "Recording",
           "detect": "Alarm detection",
           "objects": "Alarm for"
         },
         "data_description": {
+          "capture": "Video: a clip with a few seconds before the alarm. Pictures: up to 10 pictures (1 per second) - no permanent recording, saves storage and CPU. Both: clip and pictures.",
           "cameras": "Name · source · address",
           "record": "When Alcedo records. 'Automatic' fits most cameras.",
           "detect": "Who decides that something happens. With Reolink the camera's own AI is the most reliable and costs no CPU.",
@@ -52,11 +54,13 @@
         "title": "New camera: {name}",
         "description": "**{name}** ({origin}, `{address}`) is in Home Assistant but is not recorded by Alcedo yet.\n\nShould Alcedo record it and check its alarms? Alcedo uses the existing stream and login. Choose **Ignore** if this camera should never be offered again.",
         "data": {
+          "capture": "What an alarm keeps",
           "record": "Recording",
           "detect": "Alarm detection",
           "objects": "Alarm for"
         },
         "data_description": {
+          "capture": "Video: a clip with a few seconds before the alarm. Pictures: up to 10 pictures (1 per second) - no permanent recording, saves storage and CPU. Both: clip and pictures.",
           "record": "When Alcedo records. 'Automatic' fits most cameras.",
           "detect": "Who decides that something happens. With Reolink the camera's own AI is the most reliable and costs no CPU.",
           "objects": "Only these detections start an alarm (Reolink camera AI). The local AI later checks every alarm again."
@@ -93,6 +97,7 @@
         "title": "Camera found",
         "description": "Found: **{camera}** at `{address}`.{warning}\n\nCheck the name and choose how Alcedo should work with this camera.",
         "data": {
+          "capture": "What an alarm keeps",
           "name": "Name",
           "channels": "Channels",
           "record": "Recording",
@@ -100,6 +105,7 @@
           "objects": "Alarm for"
         },
         "data_description": {
+          "capture": "Video: a clip with a few seconds before the alarm. Pictures: up to 10 pictures (1 per second) - no permanent recording, saves storage and CPU. Both: clip and pictures.",
           "channels": "This recorder has {channels} channels. Each selected channel becomes its own camera.",
           "record": "When Alcedo records. 'Automatic' fits most cameras.",
           "detect": "Who decides that something happens. With Reolink the camera's own AI is the most reliable and costs no CPU.",
@@ -161,12 +167,14 @@
         "title": "Take over cameras from Home Assistant",
         "description": "These cameras exist in Home Assistant (e.g. via the Reolink integration, Generic camera or ring-mqtt) but are not recorded by Alcedo yet.",
         "data": {
+          "capture": "What an alarm keeps",
           "cameras": "Cameras",
           "record": "Recording",
           "detect": "Alarm detection",
           "objects": "Alarm for"
         },
         "data_description": {
+          "capture": "Video: a clip with a few seconds before the alarm. Pictures: up to 10 pictures (1 per second) - no permanent recording, saves storage and CPU. Both: clip and pictures.",
           "cameras": "Name · source · address",
           "record": "When Alcedo records. 'Automatic' fits most cameras.",
           "detect": "Who decides that something happens. With Reolink the camera's own AI is the most reliable and costs no CPU.",
@@ -234,6 +242,7 @@
         "title": "Camera found",
         "description": "Found: **{camera}** at `{address}`.{warning}\n\nCheck the name and choose how Alcedo should work with this camera.",
         "data": {
+          "capture": "What an alarm keeps",
           "name": "Name",
           "channels": "Channels",
           "record": "Recording",
@@ -241,6 +250,7 @@
           "objects": "Alarm for"
         },
         "data_description": {
+          "capture": "Video: a clip with a few seconds before the alarm. Pictures: up to 10 pictures (1 per second) - no permanent recording, saves storage and CPU. Both: clip and pictures.",
           "channels": "This recorder has {channels} channels. Each selected channel becomes its own camera.",
           "record": "When Alcedo records. 'Automatic' fits most cameras.",
           "detect": "Who decides that something happens. With Reolink the camera's own AI is the most reliable and costs no CPU.",
@@ -314,6 +324,13 @@
         "vehicle": "Vehicles",
         "animal": "Animals",
         "motion": "Any motion"
+      }
+    },
+    "capture": {
+      "options": {
+        "both": "Video and pictures (recommended)",
+        "video": "Video only",
+        "images": "Pictures only (picture series, no recording)"
       }
     }
   },

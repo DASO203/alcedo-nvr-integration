@@ -65,7 +65,7 @@ For cameras that are not in Home Assistant: during setup or under **Alcedo NVR �
 
 1. Enter a **name**, the **address** (IP, host name or `rtsp://` address) and the camera's **login**
 2. Alcedo looks at the camera and recognises it by itself – Reolink (incl. recorders with several channels), INSTAR or any other camera with an RTSP stream. You do not choose a camera type.
-3. Check the result (e.g. *Found: Reolink RLC-810A*), choose recording and alarm detection → done
+3. Check the result (e.g. *Found: Reolink RLC-810A*), choose **what an alarm keeps** (video / pictures / both), recording and alarm detection → done
 
 If the camera answers but no video stream is found, the guide asks for the RTSP address and shows typical examples. If a Reolink camera is found but delivers no video, RTSP is switched off in the camera – the guide tells you where to switch it on. Requires Alcedo NVR app 0.4.0.
 

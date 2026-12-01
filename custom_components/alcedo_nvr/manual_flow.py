@@ -38,6 +38,7 @@ CONF_CHANNELS = "channels"
 CONF_RECORD = "record"
 CONF_DETECT = "detect"
 CONF_OBJECTS = "objects"
+CONF_CAPTURE = "capture"
 
 _PREVIEW = re.compile(r"(?i)(Preview_)(\d{2})(_)")
 
@@ -252,6 +253,8 @@ class ManualCameraSteps(FlowHandler):
                     cam["record"] = user_input[CONF_RECORD]
                 if user_input.get(CONF_DETECT, AUTO) != AUTO:
                     cam["detect"] = user_input[CONF_DETECT]
+                if user_input.get(CONF_CAPTURE):
+                    cam["capture"] = user_input[CONF_CAPTURE]
                 if user_input.get(CONF_OBJECTS):
                     cam["objects"] = ", ".join(user_input[CONF_OBJECTS])
             try:

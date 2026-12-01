@@ -28,6 +28,8 @@ AUTO: Final = "auto"
 RECORD_MODES: Final = ("auto", "events", "continuous", "on_demand", "off")
 DETECT_MODES: Final = ("auto", "camera", "motion", "both", "off")
 OBJECTS: Final = ("person", "vehicle", "animal", "motion")
+CAPTURE_MODES: Final = ("both", "video", "images")
+DEFAULT_CAPTURE: Final = "both"
 
 EVENT_ALCEDO: Final = f"{DOMAIN}_event"
 POLL_MINUTES: Final = 5

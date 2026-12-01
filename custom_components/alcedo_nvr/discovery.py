@@ -73,9 +73,15 @@ class Candidate:
         return self.camera.get("host", "")
 
     def payload(
-        self, record: str = AUTO, detect: str = AUTO, objects: list[str] | None = None
+        self,
+        record: str = AUTO,
+        detect: str = AUTO,
+        objects: list[str] | None = None,
+        capture: str | None = None,
     ) -> dict[str, Any]:
         cam = {**self.camera, "name": self.name, "ha_entity": self.key}
+        if capture:
+            cam["capture"] = capture
         if record != AUTO:
             cam["record"] = record
         if detect != AUTO:

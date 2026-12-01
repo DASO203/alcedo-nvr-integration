@@ -124,9 +124,7 @@ class AlcedoCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self.pcloud_last_error = "pCloud Sync is not installed or not loaded"
             _LOGGER.warning("Event %s: %s", event["id"], self.pcloud_last_error)
             return
-        paths = [("clip", event.get("clip_path"))]
-        if options.get(CONF_PCLOUD_SNAPSHOT, True) or not event.get("clip_path"):
-            paths.append(("snapshot", event.get("snapshot_path")))
+        paths = pcloud_files(event, options.get(CONF_PCLOUD_SNAPSHOT, True))
         subfolder = (
             f"{options.get(CONF_PCLOUD_SUBFOLDER, DEFAULT_PCLOUD_SUBFOLDER)}/{event['camera']}"
         )
@@ -155,6 +153,32 @@ class AlcedoCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.async_update_listeners()
 
 
+def pcloud_files(event: dict[str, Any], with_snapshot: bool) -> list[tuple[str, str]]:
+    """(kind, local path) to upload, following the camera's capture mode.
+
+    video: the clip - images: the picture series - both: clip + pictures.
+    Events of older app versions (no capture mode) keep clip + snapshot.
+    """
+    clip = event.get("clip_path")
+    images = list(event.get("images") or [])
+    capture = event.get("capture")
+    files: list[tuple[str, str]] = []
+    if capture is None:
+        if clip:
+            files.append(("clip", clip))
+        if (with_snapshot or not clip) and event.get("snapshot_path"):
+            files.append(("snapshot", event["snapshot_path"]))
+        return files
+    if capture != "images" and clip:
+        files.append(("clip", clip))
+    if capture != "video":
+        # the first picture is remembered as "snapshot" for the pCloud archive
+        files.extend(("snapshot" if i == 0 else "image", p) for i, p in enumerate(images))
+    if not files and event.get("snapshot_path"):
+        files.append(("snapshot", event["snapshot_path"]))
+    return files
+
+
 def _event_data(event: dict[str, Any]) -> dict[str, Any]:
     verdict = event.get("verdict") or {}
     return {
@@ -166,6 +190,8 @@ def _event_data(event: dict[str, Any]) -> dict[str, Any]:
         "confidence": verdict.get("confidence"),
         "snapshot_path": event.get("snapshot_path"),
         "clip_path": event.get("clip_path"),
+        "images": event.get("images", []),
+        "capture": event.get("capture"),
         "start": event.get("start"),
         "end": event.get("end"),
     }

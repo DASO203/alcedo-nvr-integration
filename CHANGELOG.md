@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0] - 2026-12-01
+
+### Added
+- **What an alarm keeps** (video / pictures / both) in every camera dialog: setup, *Discovered*, *Take over cameras* and the manual guide. Pictures = picture series without permanent recording. Requires Alcedo NVR app 0.5.0.
+- pCloud upload follows the choice: clip, picture series or both (events of older app versions: clip + snapshot as before).
+- Event attributes `images` and `capture`.
+
 ## [0.4.0] - 2026-12-01
 
 ### Added
