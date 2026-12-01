@@ -14,21 +14,13 @@
  * Shipped and registered automatically by the Alcedo NVR integration.
  */
 
+// English only, like the rest of the integration.
 const TEXT = {
-  de: {
-    title: "Alcedo Zeitstrahl", timelapse: "Zeitraffer", building: "Zeitraffer wird erstellt",
-    empty: "Keine Ereignisse in diesem Zeitraum.", noRec: "Zu dieser Zeit gibt es keine Aufnahme.",
-    rec: "Aufnahme ab", alarm: "Alarm", rejected: "verworfen", pending: "in Prüfung",
-    error: "Alcedo NVR nicht erreichbar", noCams: "Keine Kameras.", days: "T", hours: "h",
-    noClip: "Kein Clip – Snapshot:", events: "Ereignisse", alarms: "Alarme", cloud: "aus pCloud",
-  },
-  en: {
-    title: "Alcedo timeline", timelapse: "Timelapse", building: "Building timelapse",
-    empty: "No events in this period.", noRec: "No recording at this time.",
-    rec: "Recording from", alarm: "alarm", rejected: "rejected", pending: "pending",
-    error: "Alcedo NVR not reachable", noCams: "No cameras.", days: "d", hours: "h",
-    noClip: "No clip – snapshot:", events: "events", alarms: "alarms", cloud: "from pCloud",
-  },
+  title: "Alcedo timeline", timelapse: "Timelapse", building: "Building timelapse",
+  empty: "No events in this period.", noRec: "No recording at this time.",
+  rec: "Recording from", alarm: "alarm", rejected: "rejected", pending: "pending",
+  error: "Alcedo NVR not reachable", noCams: "No cameras.", days: "d", hours: "h",
+  noClip: "No clip – snapshot:", events: "events", alarms: "alarms", cloud: "from pCloud",
 };
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
@@ -70,15 +62,14 @@ class AlcedoTimelineCard extends HTMLElement {
   }
 
   _start() {
-    this._renderShell(); // labels in the user's language
+    this._renderShell();
     this._load();
     clearInterval(this._timer);
     this._timer = setInterval(() => this._load(), 60000);
   }
 
   _t(key) {
-    const lang = (this._hass && this._hass.language || "en").startsWith("de") ? "de" : "en";
-    return TEXT[lang][key];
+    return TEXT[key];
   }
 
   _api(method, path, body) {
@@ -179,7 +170,7 @@ class AlcedoTimelineCard extends HTMLElement {
     const fmt = span <= 86400
       ? { hour: "2-digit", minute: "2-digit" }
       : span <= 3 * 86400 ? { weekday: "short", hour: "2-digit" } : { weekday: "short", day: "2-digit", month: "2-digit" };
-    const locale = this._hass.locale?.language || this._hass.language;
+    const locale = "en-GB";
     const offset = new Date().getTimezoneOffset() * 60;
     let t = Math.ceil((start - offset) / step) * step + offset;
     const out = [];
@@ -192,7 +183,7 @@ class AlcedoTimelineCard extends HTMLElement {
     const span = d.end - d.start;
     const pct = (ts) => `${Math.max(0, Math.min(100, ((ts - d.start) / span) * 100)).toFixed(3)}%`;
     const now = Date.now() / 1000;
-    const locale = this._hass.locale?.language || this._hass.language;
+    const locale = "en-GB";
     const when = (ts) => new Date(ts * 1000).toLocaleString(locale, { weekday: "short", hour: "2-digit", minute: "2-digit", second: "2-digit" });
     const cams = this._cameras();
     let html = `<div class="scale">${this._ticks(d.start, d.end).map(([t, l]) => `<span style="left:${pct(t)}">${esc(l)}</span>`).join("")}</div>`;

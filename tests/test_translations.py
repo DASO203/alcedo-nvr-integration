@@ -18,7 +18,7 @@ def _keys(data: dict, prefix: str = "") -> set[str]:
 
 def test_translations_match_strings():
     strings = _keys(json.loads((BASE / "strings.json").read_text(encoding="utf-8")))
-    for lang in ("en", "de"):
+    for lang in ("en",):
         data = json.loads((BASE / "translations" / f"{lang}.json").read_text(encoding="utf-8"))
         assert _keys(data) == strings, lang
 
@@ -55,3 +55,8 @@ def test_flow_steps_have_texts():
         for name, step in strings[section]["step"].items():
             for option in step.get("menu_options", {}):
                 assert f"async_step_{option}" in source, (section, name, option)
+
+
+def test_english_only():
+    """The integration is English only - Home Assistant falls back to en.json."""
+    assert sorted(p.name for p in (BASE / "translations").glob("*.json")) == ["en.json"]

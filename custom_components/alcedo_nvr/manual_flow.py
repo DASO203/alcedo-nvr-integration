@@ -42,37 +42,23 @@ CONF_CAPTURE = "capture"
 
 _PREVIEW = re.compile(r"(?i)(Preview_)(\d{2})(_)")
 
+# The integration is English only (also in Home Assistant set to another language).
 _TEXT = {
-    "de": {
-        "reolink": "Reolink",
-        "instar": "INSTAR",
-        "generic": "RTSP-Kamera",
-        "rtsp_unavailable": (
-            "\n\n⚠️ Die Kamera antwortet, liefert aber noch kein Video. Bitte in der "
-            "Kamera (bzw. Reolink-App) unter Netzwerk → Server-Einstellungen **RTSP** "
-            "aktivieren. Du kannst die Kamera trotzdem jetzt hinzufügen."
-        ),
-        "channel": "Kanal",
-        "none": "noch keine Kamera",
-    },
-    "en": {
-        "reolink": "Reolink",
-        "instar": "INSTAR",
-        "generic": "RTSP camera",
-        "rtsp_unavailable": (
-            "\n\n⚠️ The camera answers but does not deliver video yet. Please enable "
-            "**RTSP** in the camera (or Reolink app) under network → server settings. "
-            "You can still add the camera now."
-        ),
-        "channel": "Channel",
-        "none": "no camera yet",
-    },
+    "reolink": "Reolink",
+    "instar": "INSTAR",
+    "generic": "RTSP camera",
+    "rtsp_unavailable": (
+        "\n\n⚠️ The camera answers but does not deliver video yet. Please enable "
+        "**RTSP** in the camera (or Reolink app) under network → server settings. "
+        "You can still add the camera now."
+    ),
+    "channel": "Channel",
+    "none": "no camera yet",
 }
 
 
 def _text(hass: HomeAssistant, key: str) -> str:
-    lang = "de" if (hass.config.language or "").startswith("de") else "en"
-    return _TEXT[lang].get(key, key)
+    return _TEXT.get(key, key)
 
 
 def _display_address(address: str) -> str:

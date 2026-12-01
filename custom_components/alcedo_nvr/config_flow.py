@@ -75,25 +75,17 @@ CONF_DETECT = "detect"
 CONF_OBJECTS = "objects"
 CONF_CAPTURE = "capture"
 
+# The integration is English only (also in Home Assistant set to another language).
 _ORIGIN = {
-    "de": {
-        "reolink": "Reolink-Integration",
-        "instar": "INSTAR (RTSP)",
-        "ring_mqtt": "Ring über ring-mqtt",
-        "generic": "Generische Kamera (RTSP)",
-    },
-    "en": {
-        "reolink": "Reolink integration",
-        "instar": "INSTAR (RTSP)",
-        "ring_mqtt": "Ring via ring-mqtt",
-        "generic": "Generic camera (RTSP)",
-    },
+    "reolink": "Reolink integration",
+    "instar": "INSTAR (RTSP)",
+    "ring_mqtt": "Ring via ring-mqtt",
+    "generic": "Generic camera (RTSP)",
 }
 
 
 def _origin(hass: HomeAssistant, origin: str) -> str:
-    lang = "de" if (hass.config.language or "").startswith("de") else "en"
-    return _ORIGIN[lang].get(origin, origin)
+    return _ORIGIN.get(origin, origin)
 
 
 def _label(hass: HomeAssistant, cand: Candidate) -> str:

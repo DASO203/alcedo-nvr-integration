@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.7.1] - 2026-12-01
+
+### Changed
+- The integration is **English only**: setup, *Configure*, discovered cameras, actions, entities and the dashboard card are shown in English also when Home Assistant is set to another language (dates in the card in en-GB format). The German translation was removed.
+
 ## [0.7.0] - 2026-12-01
 
 ### Added
