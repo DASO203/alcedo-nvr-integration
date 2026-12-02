@@ -131,9 +131,8 @@ class AlcedoCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             _LOGGER.warning("Event %s: %s", event["id"], self.pcloud_last_error)
             return
         paths = pcloud_files(event, options.get(CONF_PCLOUD_SNAPSHOT, True))
-        subfolder = (
-            f"{options.get(CONF_PCLOUD_SUBFOLDER, DEFAULT_PCLOUD_SUBFOLDER)}/{event['camera']}"
-        )
+        # one folder for all cameras; the file names carry date, time and camera
+        subfolder = options.get(CONF_PCLOUD_SUBFOLDER, DEFAULT_PCLOUD_SUBFOLDER)
         wants_response = (
             self.hass.services.supports_response(PCLOUD_DOMAIN, PCLOUD_SERVICE)
             is not SupportsResponse.NONE

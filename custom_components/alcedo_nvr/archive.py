@@ -8,7 +8,8 @@ snapshots are streamed back from pCloud on demand.
 * The pCloud folder is listed (at most every 15 minutes, only when the
   timeline asks for a period) so uploads from before this index existed, or
   from another Home Assistant, show up too. Their camera and start time come
-  from the file name ``<camera>-<YYYYMMDDTHHMMSS>-<id>.mp4``.
+  from the file name: ``2026-12-02_08-27-38_Einfahrt.mp4`` (local time,
+  app 0.8.0+) or ``<camera>-<YYYYMMDDTHHMMSS>-<id>.mp4`` (older uploads).
 * Files are read through pCloud Sync's ``list_folder`` / ``get_file_link``
   actions, which only allow access below its target folder.
 """
@@ -23,6 +24,7 @@ from typing import Any
 
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.storage import Store
+from homeassistant.util import dt as dt_util
 
 from .const import (
     CONF_PCLOUD_ARCHIVE,
@@ -37,18 +39,35 @@ _LOGGER = logging.getLogger(__name__)
 _NAME = re.compile(
     r"^(?P<id>(?P<camera>[a-z0-9_]+)-(?P<ts>\d{8}T\d{6})-[0-9a-f]{4})\.(?P<ext>mp4|jpg)$"
 )
+# app 0.8.0+: local date + time + camera name, optional "_2" for duplicates
+_NAME_LOCAL = re.compile(
+    r"^(?P<ts>\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2})_(?P<camera>.+?)(?:_\d+)?\.(?P<ext>mp4|jpg)$"
+)
+_UMLAUTS = str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss"})
+_SLUG = re.compile(r"[^a-z0-9_]+")
 LIST_INTERVAL = 900
 KEEP_DAYS = 400
 MAX_EVENTS = 50000
 
 
+def camera_id(name: str) -> str:
+    """Camera id the app derives from a camera name ("Haustür" -> "haustuer")."""
+    slug = _SLUG.sub("_", name.strip().lower().translate(_UMLAUTS)).strip("_")
+    return slug or "camera"
+
+
 def parse_remote_name(name: str) -> tuple[str, str, float, str] | None:
     """(event_id, camera, start, "clip"|"snapshot") from an uploaded file name."""
-    m = _NAME.match(name)
-    if not m:
-        return None
-    start = datetime.strptime(m["ts"], "%Y%m%dT%H%M%S").replace(tzinfo=UTC).timestamp()
-    return m["id"], m["camera"], start, "clip" if m["ext"] == "mp4" else "snapshot"
+    if m := _NAME.match(name):
+        start = datetime.strptime(m["ts"], "%Y%m%dT%H%M%S").replace(tzinfo=UTC).timestamp()
+        return m["id"], m["camera"], start, "clip" if m["ext"] == "mp4" else "snapshot"
+    if m := _NAME_LOCAL.match(name):
+        zone = dt_util.get_default_time_zone()  # Home Assistant's time zone incl. DST
+        start = datetime.strptime(m["ts"], "%Y-%m-%d_%H-%M-%S").replace(tzinfo=zone).timestamp()
+        camera = camera_id(m["camera"].replace("-", " "))
+        event_id = f"{camera}-{m['ts']}"
+        return event_id, camera, start, "clip" if m["ext"] == "mp4" else "snapshot"
+    return None
 
 
 class PcloudArchive:
@@ -137,15 +156,24 @@ class PcloudArchive:
             if item.get("is_folder") or not (parsed := parse_remote_name(item.get("name", ""))):
                 continue
             event_id, camera, start, kind = parsed
+            # an upload this index already knows (same camera, same time): use its id
+            event_id = self._known_id(camera, start) or event_id
             seen.add(event_id)
             entry = self.events.setdefault(event_id, {"camera": camera, "start": start})
-            entry[kind] = item["path"]
+            if kind not in entry or kind == "clip":
+                entry[kind] = item["path"]
         if (result or {}).get("exists") and not (result or {}).get("truncated"):
             # files deleted in pCloud are no longer offered
             for event_id in [k for k in self.events if k not in seen]:
                 del self.events[event_id]
         self._prune()
         self._save()
+
+    def _known_id(self, camera: str, start: float) -> str | None:
+        for event_id, item in self.events.items():
+            if item.get("camera") == camera and abs(item.get("start", 0) - start) < 3:
+                return event_id
+        return None
 
     def between(self, start: float, end: float) -> list[dict[str, Any]]:
         return [

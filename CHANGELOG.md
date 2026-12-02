@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.8.0] - 2026-12-02
+
+### Changed
+- pCloud upload: **one folder for all cameras** (no folder per camera). With Alcedo NVR app 0.8.0 the files are named by local date, time and camera, e.g. `2026-12-02_08-27-38_Einfahrt.mp4`.
+- The pCloud archive also recognises these new file names (older uploads keep working).
+
 ## [0.7.3] - 2026-12-01
 
 ### Changed

@@ -209,7 +209,7 @@
           "pcloud_mode": "'Confirmed' = the local AI confirmed the alarm (or every camera alarm if the AI is switched off).",
           "pcloud_archive": "Alarms that were already deleted locally stay visible in the timeline card and are played directly from pCloud.",
           "pcloud_snapshot": "Besides the video clip, upload the alarm picture (small, quick to view).",
-          "pcloud_subfolder": "Below the pCloud Sync target folder. A folder per camera is created automatically."
+          "pcloud_subfolder": "Below the pCloud Sync target folder. All pictures and videos of all cameras go into this one folder - their names carry date, time and camera."
         }
       },
       "discovery": {
