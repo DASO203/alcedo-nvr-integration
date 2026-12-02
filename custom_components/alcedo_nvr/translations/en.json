@@ -3,17 +3,11 @@
     "flow_title": "{name}",
     "step": {
       "user": {
-        "title": "Connect the Alcedo NVR app",
-        "description": "Usually you do not need this: Home Assistant finds the running Alcedo NVR app by itself.\n\nFor a manual connection open the Alcedo NVR app and copy the values from **Connection for the integration** (Settings).",
-        "data": {
-          "host": "Host",
-          "port": "Port",
-          "api_key": "API key"
-        },
-        "data_description": {
-          "host": "Host name of the app, e.g. `a0d7b954-alcedo-nvr` (shown in the web UI).",
-          "port": "Default 8765.",
-          "api_key": "Random key of the app. It is only used inside your network."
+        "title": "Alcedo NVR app not found",
+        "description": "Home Assistant could not find a running Alcedo NVR app.\n\nStart the Alcedo NVR app and choose **Search again** - everything else is set up automatically.\n\nIs the app running on another machine? Then choose the second option and copy the connection data from the app.",
+        "menu_options": {
+          "retry": "Search again",
+          "manual": "The app runs on another machine"
         }
       },
       "hassio_confirm": {
@@ -127,6 +121,20 @@
           "manual_camera": "Add another camera manually",
           "pcloud": "Continue"
         }
+      },
+      "manual": {
+        "title": "Connect an Alcedo NVR app on another machine",
+        "description": "Copy the three values from the Alcedo NVR app:\n\n1. Open **Alcedo NVR** in the Home Assistant sidebar (or the app's web page).\n2. Go to **Settings** → **Connection for the integration** and press **Show**.\n3. Enter **host**, **port** and **API key** here.",
+        "data": {
+          "host": "Host",
+          "port": "Port",
+          "api_key": "API key"
+        },
+        "data_description": {
+          "host": "Shown in the Alcedo app under Settings → Connection for the integration.",
+          "port": "Usually 8765.",
+          "api_key": "Shown in the Alcedo app under Settings → Connection for the integration (press Show)."
+        }
       }
     },
     "error": {
@@ -140,7 +148,7 @@
       "invalid_stream_url": "The address must start with rtsp://"
     },
     "abort": {
-      "already_configured": "Alcedo NVR is already set up.",
+      "already_configured": "Alcedo NVR is already connected. The connection data was refreshed - your cameras appear in the Alcedo app within a few seconds.",
       "not_loaded": "Set up Alcedo NVR first (the app must be running).",
       "camera_gone": "This camera no longer exists in Home Assistant.",
       "camera_added": "{name} was added to Alcedo. The app restarts its cameras; the new entities appear within a few seconds.",

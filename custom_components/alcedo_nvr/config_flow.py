@@ -12,6 +12,7 @@ each) and everything can be changed under Configure.
 
 from __future__ import annotations
 
+import logging
 from typing import TYPE_CHECKING, Any
 
 import voluptuous as vol
@@ -26,6 +27,7 @@ from homeassistant.config_entries import (
 from homeassistant.const import CONF_HOST, CONF_PORT
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.hassio import is_hassio
 from homeassistant.helpers.selector import (
     BooleanSelector,
     NumberSelector,
@@ -67,6 +69,7 @@ from .manual_flow import ManualCameraSteps
 if TYPE_CHECKING:
     from . import AlcedoConfigEntry
 
+_LOGGER = logging.getLogger(__name__)
 UNIQUE_ID = "alcedo_nvr_app"
 PCLOUD_URL = "https://github.com/DASO203/pcloud-sync-unofficial"
 CONF_CAMERAS = "cameras"
@@ -209,8 +212,53 @@ class AlcedoConfigFlow(ManualCameraSteps, ConfigFlow, domain=DOMAIN):
 
     # ----------------------------------------------------------- 1 connect
 
+    async def _find_app(self) -> dict[str, Any] | None:
+        """Connection data of the running Alcedo NVR app, straight from the Supervisor.
+
+        The app announces host, port and API key to the Supervisor when it
+        starts. Reading that here means nobody has to copy anything.
+        """
+        if not is_hassio(self.hass):
+            return None
+        configs: list[dict[str, Any]] = []
+        try:
+            from homeassistant.components.hassio import (
+                get_supervisor_client,
+            )
+
+            for message in await get_supervisor_client(self.hass).discovery.list():
+                if message.service == DOMAIN:
+                    configs.append(dict(message.config))
+        except Exception as err:
+            _LOGGER.debug("Could not read the Supervisor discovery messages: %s", err)
+        for cfg in configs:
+            if not cfg.get("host") or not cfg.get("api_key"):
+                continue
+            self._data = {
+                CONF_HOST: cfg["host"],
+                CONF_PORT: int(cfg.get("port", DEFAULT_PORT)),
+                CONF_API_KEY: cfg["api_key"],
+            }
+            if await self._test() is None:
+                return self._data
+        return None
+
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Manual setup (host / port / API key from the app's web UI)."""
+        """Adding the integration: find the running app by itself."""
+        found = await self._find_app()
+        if found is None:
+            return self.async_show_menu(step_id="user", menu_options=["retry", "manual"])
+        await self.async_set_unique_id(UNIQUE_ID)
+        # already set up: refresh host / key (e.g. after reinstalling the app)
+        self._abort_if_unique_id_configured(updates=found)
+        return await self.async_step_cameras()
+
+    async def async_step_retry(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Search again (e.g. after starting the app)."""
+        return await self.async_step_user()
+
+    async def async_step_manual(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Only for an app on another machine: host / port / API key by hand."""
         errors: dict[str, str] = {}
         if user_input is not None:
             self._data = {**user_input, CONF_PORT: int(user_input[CONF_PORT])}
@@ -220,7 +268,7 @@ class AlcedoConfigFlow(ManualCameraSteps, ConfigFlow, domain=DOMAIN):
                 return await self.async_step_cameras()
             errors["base"] = error
         return self.async_show_form(
-            step_id="user",
+            step_id="manual",
             data_schema=self.add_suggested_values_to_schema(
                 vol.Schema(
                     {

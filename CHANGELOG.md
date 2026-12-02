@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.7.3] - 2026-12-01
+
+### Changed
+- **Adding the integration needs no input any more**: it reads host, port and API key of the running Alcedo NVR app from the Supervisor and goes straight to the camera selection. If it is already set up, the connection data is refreshed (e.g. after the app was reinstalled). Only if no app is running: *Search again* or - for an app on another machine - manual entry, which now says step by step where host, port and API key are shown in the Alcedo app.
+
 ## [0.7.2] - 2026-12-01
 
 ### Changed
