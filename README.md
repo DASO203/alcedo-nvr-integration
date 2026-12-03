@@ -73,7 +73,7 @@ If the camera answers but no video stream is found, the guide asks for the RTSP 
 
 ## pCloud
 
-Install [pCloud Sync](https://github.com/DASO203/pcloud-sync-unofficial), then **Alcedo NVR → Configure → Upload to pCloud: only confirmed alarms**. Files end up in `<pCloud Sync folder>/alcedo/<camera>/YYYY/MM/DD/`. Local files are kept and cleaned up by Alcedo's retention.
+Install [pCloud Sync](https://github.com/DASO203/pcloud-sync-unofficial), then **Alcedo NVR → Configure → Upload to pCloud: only confirmed alarms**. All videos and pictures of all cameras end up in **one folder**, `<pCloud Sync folder>/alcedo/` - no sub folders per camera or day; the file names carry date, time and camera (e.g. `2026-12-02_08-27-38_Einfahrt.mp4`). Needs pCloud Sync 0.7.0 or newer (older versions add their YYYY/MM/DD folders). Local files are kept and cleaned up by Alcedo's retention.
 
 ## Example: notification with AI description
 

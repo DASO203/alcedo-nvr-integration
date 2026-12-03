@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.8.2] - 2026-12-03
+
+### Changed
+- pCloud upload: **no date folders any more**. pCloud Sync put every file into `YYYY/MM/DD` sub folders (its option *Date folders for action uploads*, on by default). Alcedo now tells pCloud Sync to skip them, so all videos and pictures of all cameras are in one folder (`alcedo/`). Needs pCloud Sync 0.7.0; with older versions the upload still works, with date folders. Files uploaded before stay where they are and remain in the archive.
+
 ## [0.8.1] - 2026-12-03
 
 ### Added

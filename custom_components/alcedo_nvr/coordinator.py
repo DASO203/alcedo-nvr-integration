@@ -6,9 +6,11 @@ from datetime import timedelta
 import logging
 from typing import Any
 
+import voluptuous as vol
+
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, SupportsResponse
-from homeassistant.exceptions import ConfigEntryAuthFailed
+from homeassistant.exceptions import ConfigEntryAuthFailed, ServiceValidationError
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .api import AlcedoAuthError, AlcedoClient, AlcedoError
@@ -120,6 +122,11 @@ class AlcedoCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         old = {c["id"] for c in self.data["info"].get("cameras", [])}
         return old != {c["id"] for c in info["cameras"]}
 
+    async def _pcloud_call(self, data: dict[str, Any], wants_response: bool) -> Any:
+        return await self.hass.services.async_call(
+            PCLOUD_DOMAIN, PCLOUD_SERVICE, data, blocking=True, return_response=wants_response
+        )
+
     async def _to_pcloud(self, event: dict[str, Any]) -> None:
         """Hand finished events to the pCloud Sync integration (if configured)."""
         options = self.config_entry.options
@@ -140,14 +147,23 @@ class AlcedoCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         for kind, path in paths:
             if not path:
                 continue
+            data = {
+                "path": path,
+                "subfolder": subfolder,
+                "delete_after_upload": False,
+                # no YYYY/MM/DD folders: everything in one folder (pCloud Sync 0.7.0+)
+                "date_subfolders": False,
+            }
             try:
-                result = await self.hass.services.async_call(
-                    PCLOUD_DOMAIN,
-                    PCLOUD_SERVICE,
-                    {"path": path, "subfolder": subfolder, "delete_after_upload": False},
-                    blocking=True,
-                    return_response=wants_response,
-                )
+                try:
+                    result = await self._pcloud_call(data, wants_response)
+                except (vol.Invalid, ServiceValidationError) as err:
+                    if "date_subfolders" not in str(err):
+                        raise
+                    # older pCloud Sync without the field: upload anyway (with its date folders)
+                    data.pop("date_subfolders")
+                    result = await self._pcloud_call(data, wants_response)
+                    _LOGGER.info("Update pCloud Sync to 0.7.0 to upload without date folders")
                 if isinstance(result, dict) and result.get("remote_path"):
                     self.archive.record(event, kind, result["remote_path"])
                 self.pcloud_uploads += 1
