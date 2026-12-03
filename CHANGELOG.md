@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.8.1] - 2026-12-03
+
+### Added
+- **Reauthentication**: when the Alcedo app rejects the API key (e.g. after reinstalling the app), Home Assistant shows *Reconfigure* for the integration. The flow asks for the new API key - if the app runs in the same Home Assistant, the current key is already filled in - checks it against the app and reloads the integration. No need to delete and re-add the integration any more.
+
 ## [0.8.0] - 2026-12-02
 
 ### Changed

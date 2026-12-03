@@ -12,6 +12,7 @@ each) and everything can be changed under Configure.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 import logging
 from typing import TYPE_CHECKING, Any
 
@@ -305,6 +306,44 @@ class AlcedoConfigFlow(ManualCameraSteps, ConfigFlow, domain=DOMAIN):
                 return await self.async_step_cameras()
             errors["base"] = error
         return self.async_show_form(step_id="hassio_confirm", errors=errors)
+
+    # ----------------------------------------------------------- reauthentication
+
+    async def async_step_reauth(self, entry_data: Mapping[str, Any]) -> ConfigFlowResult:
+        """The app rejected the API key (e.g. the app was reinstalled)."""
+        return await self.async_step_reauth_confirm()
+
+    async def async_step_reauth_confirm(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Ask for the new API key and check it against the app."""
+        entry = self._get_reauth_entry()
+        errors: dict[str, str] = {}
+        suggested: dict[str, Any] = {}
+        if user_input is not None:
+            key = str(user_input[CONF_API_KEY]).strip()
+            self._data = {
+                CONF_HOST: entry.data[CONF_HOST],
+                CONF_PORT: entry.data[CONF_PORT],
+                CONF_API_KEY: key,
+            }
+            if not (error := await self._test()):
+                return self.async_update_reload_and_abort(entry, data_updates={CONF_API_KEY: key})
+            errors["base"] = error
+            suggested = user_input
+        else:
+            # the running app announces its current key: offer it, nothing to copy
+            found = await self._find_app()
+            if found is not None and found[CONF_HOST] == entry.data[CONF_HOST]:
+                suggested = {CONF_API_KEY: found[CONF_API_KEY]}
+        return self.async_show_form(
+            step_id="reauth_confirm",
+            data_schema=self.add_suggested_values_to_schema(
+                vol.Schema({vol.Required(CONF_API_KEY): TextSelector()}), suggested
+            ),
+            description_placeholders={"host": f"{entry.data[CONF_HOST]}:{entry.data[CONF_PORT]}"},
+            errors=errors,
+        )
 
     # ----------------------------------------------------------- 2 cameras
 

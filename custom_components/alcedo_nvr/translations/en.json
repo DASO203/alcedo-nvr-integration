@@ -135,6 +135,16 @@
           "port": "Usually 8765.",
           "api_key": "Shown in the Alcedo app under Settings → Connection for the integration (press Show)."
         }
+      },
+      "reauth_confirm": {
+        "title": "New API key for Alcedo NVR",
+        "description": "The Alcedo NVR app at {host} no longer accepts the stored API key (for example after the app was reinstalled). If the app runs in this Home Assistant, the current key is already filled in - just submit. Otherwise copy it from the Alcedo app: **Settings** → **Connection for the integration** → **Show**.",
+        "data": {
+          "api_key": "API key"
+        },
+        "data_description": {
+          "api_key": "Shown in the Alcedo app under Settings → Connection for the integration (press Show)."
+        }
       }
     },
     "error": {
@@ -152,7 +162,8 @@
       "not_loaded": "Set up Alcedo NVR first (the app must be running).",
       "camera_gone": "This camera no longer exists in Home Assistant.",
       "camera_added": "{name} was added to Alcedo. The app restarts its cameras; the new entities appear within a few seconds.",
-      "already_in_progress": "This camera is already being set up."
+      "already_in_progress": "This camera is already being set up.",
+      "reauth_successful": "The new API key works. Alcedo NVR is connected again."
     },
     "progress": {
       "probe": "Alcedo checks the camera at {address}. This can take up to a minute."
