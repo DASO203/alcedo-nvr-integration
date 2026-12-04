@@ -1,8 +1,11 @@
 """Home Assistant sensors that start Alcedo events (Ring and Reolink, incl. doorbells).
 
-* **Ring** (ring-mqtt): the motion sensor and the doorbell "ding" sensor. Alcedo
-  never keeps a Ring stream open (that pauses Ring's own motion detection), so
-  these sensors are what starts recording and the AI review.
+* **Ring**: the motion and doorbell ("ding") sensors of ring-mqtt, and the
+  motion / ding *event* entities of Home Assistant's own Ring integration
+  (often used for the events while ring-mqtt delivers the stream; its device
+  is matched by the Ring device id or the name). Alcedo never keeps a Ring
+  stream open (that pauses Ring's own motion detection), so these sensors are
+  what starts recording and the AI review.
 * **Reolink** (Reolink integration): motion, person, vehicle, animal, package
   and the doorbell button ("visitor"). Alcedo also asks Reolink cameras itself;
   the sensors make doorbells and slow polling react at once.
@@ -22,7 +25,7 @@ import re
 from typing import TYPE_CHECKING, Any
 from urllib.parse import urlsplit
 
-from homeassistant.const import STATE_ON
+from homeassistant.const import STATE_ON, STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import Event, EventStateChangedData, HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.helpers.event import (
@@ -94,6 +97,32 @@ def _ring_devices(
     return devices
 
 
+def _ring_core_devices(
+    hass: HomeAssistant, devices: dr.DeviceRegistry, cam: dict[str, Any], linked: set[str]
+) -> set[str]:
+    """Devices of Home Assistant's Ring integration that belong to this camera.
+
+    Same Ring device id in the identifiers (ring-mqtt uses it too) or the same
+    name as the ring-mqtt device or the Alcedo camera.
+    """
+    ids: set[str] = set()
+    names = {str(cam.get("name") or "").casefold()}
+    for device_id in linked:
+        device = devices.async_get(device_id)
+        if device is not None:
+            ids |= {str(v) for _d, v in device.identifiers}
+            names |= {(device.name_by_user or "").casefold(), (device.name or "").casefold()}
+    names.discard("")
+    found = set()
+    for entry in hass.config_entries.async_entries("ring"):
+        for device in dr.async_entries_for_config_entry(devices, entry.entry_id):
+            own = {str(v) for _d, v in device.identifiers}
+            name = (device.name_by_user or device.name or "").casefold()
+            if own & ids or name in names:
+                found.add(device.id)
+    return found
+
+
 def _reolink_devices(
     hass: HomeAssistant,
     registry: er.EntityRegistry,
@@ -137,9 +166,12 @@ def _reolink_devices(
 def _label(cam: dict[str, Any], entry: er.RegistryEntry) -> str | None:
     device_class = entry.device_class or entry.original_device_class
     if cam.get("type") == "ring":
-        if entry.entity_id.endswith("_ding"):
+        key = entry.translation_key or ""
+        if entry.entity_id.endswith("_ding") or key == "ding" or device_class == "doorbell":
             return "ding"
-        return "motion" if device_class == "motion" else None
+        if device_class == "motion" or key == "motion" or entry.entity_id.endswith("_motion"):
+            return "motion"
+        return None
     label = REOLINK_LABELS.get(entry.translation_key or "")
     if label is None and device_class == "motion":
         label = "motion"
@@ -152,20 +184,21 @@ def _label(cam: dict[str, Any], entry: er.RegistryEntry) -> str | None:
 
 
 def event_sensors(hass: HomeAssistant, cameras: list[dict[str, Any]]) -> dict[str, tuple[str, str]]:
-    """binary_sensor entity id -> (Alcedo camera id, label)."""
+    """binary_sensor / event entity id -> (Alcedo camera id, label)."""
     registry = er.async_get(hass)
     devices = dr.async_get(hass)
     out: dict[str, tuple[str, str]] = {}
     for cam in cameras:
         if cam.get("type") == "ring":
             found = _ring_devices(hass, registry, cam)
+            found |= _ring_core_devices(hass, devices, cam, found)
         elif cam.get("type") == "reolink":
             found = _reolink_devices(hass, registry, devices, cam)
         else:
             continue
         for device_id in found:
             for entry in er.async_entries_for_device(registry, device_id):
-                if entry.domain != "binary_sensor" or entry.disabled:
+                if entry.domain not in ("binary_sensor", "event") or entry.disabled:
                     continue
                 if (label := _label(cam, entry)) is not None:
                     out[entry.entity_id] = (cam["id"], label)
@@ -221,7 +254,8 @@ class EventSensors:
                 self._warned.add(cam["id"])
                 _LOGGER.warning(
                     "No motion sensor of the Ring camera %s found in Home Assistant "
-                    "(ring-mqtt) - Alcedo cannot start events for it",
+                    "(ring-mqtt or Ring integration with the same device name) - "
+                    "Alcedo cannot start events for it",
                     cam.get("name"),
                 )
         if sensors == self.sensors:
@@ -243,7 +277,15 @@ class EventSensors:
     def _changed(self, event: Event[EventStateChangedData]) -> None:
         new = event.data["new_state"]
         old = event.data["old_state"]
-        if new is None or new.state != STATE_ON or (old is not None and old.state == STATE_ON):
+        if new is None:
+            return
+        if new.domain == "event":
+            # event entity: its state is the time of the last event - every new one counts
+            if old is None or new.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
+                return
+            if old.state == new.state:
+                return
+        elif new.state != STATE_ON or (old is not None and old.state == STATE_ON):
             return
         self._send(event.data["entity_id"])
 

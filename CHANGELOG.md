@@ -4,6 +4,7 @@
 
 ### Fixed
 - **Ring motion did not start events** when the Ring camera was listed in the Alcedo app options (or taken over before the device link existed): the camera had no link to its Home Assistant device, so no sensor was followed - silently. The device is now also found by the camera's stream address (ring-mqtt info sensor) and by the info sensor itself.
+- **Ring motion from Home Assistant's own Ring integration**: when ring-mqtt only delivers the stream and the Ring integration delivers motion and doorbell, its *event* entities (`event.<name>_motion`, `event.<name>_ding`) now start Alcedo events. Its device is matched by the Ring device id or the device / camera name.
 
 ### Added
 - **Reolink cameras and doorbells**: the motion, person, vehicle, animal and package sensors and the **doorbell button** (visitor) of the Reolink integration start Alcedo events at once - only for the objects the camera watches for; the doorbell button always. Works for cameras taken over and for cameras from the app options (matched by host).

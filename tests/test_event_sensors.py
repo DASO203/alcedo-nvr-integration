@@ -44,6 +44,11 @@ DEVICES = {
         _entry("binary_sensor.front_ding", "occupancy", "ring1"),
         _entry("binary_sensor.front_online", "connectivity", "ring1"),
     ],
+    "core1": [  # Home Assistant's own Ring integration: event entities
+        _entry("event.haustuer_motion", "motion", "core1", "motion"),
+        _entry("event.haustuer_ding", "doorbell", "core1", "ding"),
+        _entry("sensor.haustuer_battery", "battery", "core1"),
+    ],
     "doorbell": [
         _entry("camera.doorbell_fluent", device="doorbell", unique_id="uid_0_sub"),
         _entry("binary_sensor.doorbell_motion", "motion", "doorbell", "motion"),
@@ -55,11 +60,26 @@ DEVICES = {
 BY_ID = {e.entity_id: e for entries in DEVICES.values() for e in entries}
 
 
+def _device(device_id, name, identifiers):
+    return SimpleNamespace(id=device_id, name=name, name_by_user=None, identifiers=identifiers)
+
+
+DEVICE_INFO = {
+    "ring1": _device("ring1", "Front", {("mqtt", "123456")}),  # ring-mqtt
+    "core1": _device("core1", "Haustür", {("ring", "999")}),  # Ring integration
+}
+
+
 @pytest.fixture
 def hass(monkeypatch):
     registry = SimpleNamespace(async_get=BY_ID.get)
     monkeypatch.setattr(es.er, "async_get", lambda _h: registry)
-    monkeypatch.setattr(es.dr, "async_get", lambda _h: SimpleNamespace(async_get=lambda _d: None))
+    monkeypatch.setattr(es.dr, "async_get", lambda _h: SimpleNamespace(async_get=DEVICE_INFO.get))
+    monkeypatch.setattr(
+        es.dr,
+        "async_entries_for_config_entry",
+        lambda _r, entry_id: [DEVICE_INFO["core1"]] if entry_id == "ring_core" else [],
+    )
     monkeypatch.setattr(es.er, "async_entries_for_device", lambda _r, dev: DEVICES.get(dev, []))
     monkeypatch.setattr(
         es.er,
@@ -70,9 +90,10 @@ def hass(monkeypatch):
     return SimpleNamespace(
         states=SimpleNamespace(async_all=lambda domain: [info]),
         config_entries=SimpleNamespace(
-            async_entries=lambda domain: [
-                SimpleNamespace(entry_id="reo1", data={"host": "192.168.1.30"})
-            ]
+            async_entries=lambda domain: {
+                "reolink": [SimpleNamespace(entry_id="reo1", data={"host": "192.168.1.30"})],
+                "ring": [SimpleNamespace(entry_id="ring_core", data={})],
+            }.get(domain, [])
         ),
     )
 
@@ -150,3 +171,63 @@ def test_on_change_triggers_once_and_repeats_while_on():
 
     asyncio.run(run())
     assert sent == [("tuer", "motion"), ("tuer", "motion")]
+
+
+def test_ring_events_from_the_ring_integration(hass):
+    """Stream from ring-mqtt, motion from Home Assistant's Ring integration (event entities)."""
+    cam = {
+        "id": "haustuer",
+        "name": "Haustür",
+        "type": "ring",
+        "ha_entity": "",
+        "stream_id": "other:8554/x_live",
+    }  # no ring-mqtt sensor found: matched by name
+    assert es.event_sensors(hass, [cam]) == {
+        "event.haustuer_motion": ("haustuer", "motion"),
+        "event.haustuer_ding": ("haustuer", "ding"),
+    }
+    # same Ring device id in the identifiers of the ring-mqtt device
+    DEVICE_INFO["ring1"].identifiers = {("mqtt", "999")}
+    try:
+        linked = {"id": "tuer", "name": "Front", "type": "ring", "ha_entity": "ring:ring1"}
+        found = es.event_sensors(hass, [linked])
+        assert found["event.haustuer_motion"] == ("tuer", "motion")
+        assert found["binary_sensor.front_motion"] == ("tuer", "motion")
+    finally:
+        DEVICE_INFO["ring1"].identifiers = {("mqtt", "123456")}
+
+
+def test_event_entity_triggers_on_every_new_event():
+    sent = []
+
+    class Client:
+        async def trigger(self, camera, label):
+            sent.append((camera, label))
+
+    class Hass:
+        states = SimpleNamespace(get=lambda eid: None)
+
+        def async_create_task(self, coro, eager_start=True):
+            return asyncio.get_event_loop().create_task(coro)
+
+    def change(old, new):
+        eid = "event.haustuer_motion"
+        return SimpleNamespace(
+            data={
+                "entity_id": eid,
+                "old_state": old and State(eid, old),
+                "new_state": new and State(eid, new),
+            }
+        )
+
+    async def run():
+        sensors = es.EventSensors(Hass(), Client(), SimpleNamespace(data={}))
+        sensors.sensors = {"event.haustuer_motion": ("haustuer", "motion")}
+        sensors._changed(change(None, "2026-12-04T20:00:00+00:00"))  # restored at start
+        sensors._changed(change("unknown", "2026-12-04T20:01:00+00:00"))  # first event
+        sensors._changed(change("2026-12-04T20:01:00+00:00", "2026-12-04T20:05:00+00:00"))
+        sensors._changed(change("2026-12-04T20:05:00+00:00", "unavailable"))
+        await asyncio.sleep(0)
+
+    asyncio.run(run())
+    assert sent == [("haustuer", "motion"), ("haustuer", "motion")]
