@@ -29,4 +29,16 @@ async def async_get_config_entry_diagnostics(
             "last_error": coordinator.pcloud_last_error,
         },
         "data": async_redact_data(coordinator.data or {}, TO_REDACT),
+        # Ring / Reolink sensors that start Alcedo events, and the last one sent
+        "event_sensors": {
+            "sensors": {
+                e: {"camera": c, "label": label}
+                for e, (c, label) in (
+                    entry.runtime_data.sensors.sensors.items() if entry.runtime_data.sensors else []
+                )
+            },
+            "last_sent": entry.runtime_data.sensors.last_sent
+            if entry.runtime_data.sensors
+            else None,
+        },
     }

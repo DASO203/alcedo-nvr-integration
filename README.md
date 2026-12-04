@@ -25,6 +25,7 @@
 - Hub sensors: storage usage, AI status, pCloud uploads, push connection
 - **Media browser**: Alcedo NVR → camera → events (clips & snapshots)
 - Event **`alcedo_nvr_event`** (`type`: start / update / verdict / end)
+- **Sensors start events by themselves**: Ring (motion, doorbell) and Reolink (motion, person, vehicle, animal, package, doorbell button) sensors of the camera's Home Assistant device start the Alcedo event at once. Which sensors are used is written to the log and shown in the diagnostics.
 - Action **`alcedo_nvr.trigger`** – start an event from any sensor (e.g. Ring motion / doorbell); `on_demand` cameras start recording
 - **pCloud**: finished events are uploaded automatically via [pCloud Sync](https://github.com/DASO203/pcloud-sync-unofficial) (off / confirmed alarms / all)
 - **Dashboard card `custom:alcedo-timeline-card`** (registered automatically): timeline of all cameras (24 h / 3 d / 7 d), click to play, **Timelapse** button
@@ -57,7 +58,7 @@ New cameras added to Home Assistant later appear under **Settings → Devices & 
 |---|---|
 | Reolink integration | host, login, channel, exact stream path → Reolink camera AI (person / vehicle / animal) is used |
 | Generic camera, ONVIF, other cameras with RTSP stream | the stream URL; INSTAR (`/11`) and Reolink paths are recognised, sub stream is used for motion detection |
-| ring-mqtt | *Stream Source* of the camera info sensor → Ring is recorded on demand only. Ring's own **motion** and **ding** sensors of the same device start the Alcedo event automatically (recording + AI review) – no automation needed |
+| ring-mqtt | *Stream Source* of the camera info sensor → Ring is recorded on demand only. Ring's own **motion** and **ding** sensors of the same device start the Alcedo event automatically (recording + AI review) – no automation needed. Also for Ring cameras listed in the app options (matched by their stream). |
 
 Credentials are only passed to the Alcedo app in your local network and are never shown in dialogs or logs. Cameras without an RTSP stream (e.g. the Ring core integration, which uses WebRTC only) cannot be offered.
 

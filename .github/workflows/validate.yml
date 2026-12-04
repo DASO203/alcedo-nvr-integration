@@ -47,4 +47,4 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install -r requirements_test.txt homeassistant
-      - run: pytest -q -rs tests/test_ring_motion.py
+      - run: pytest -q -rs tests/test_event_sensors.py
