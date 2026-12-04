@@ -3,6 +3,7 @@
 ## [0.9.1] - 2026-12-04
 
 ### Fixed
+- **Camera pictures flickered on dashboards**: when one picture request failed (e.g. while the Alcedo app restarted its cameras), the camera returned nothing and the dashboard card switched to its placeholder until the next refresh. The camera now keeps returning the last picture.
 - **Ring motion did not start events** when the Ring camera was listed in the Alcedo app options (or taken over before the device link existed): the camera had no link to its Home Assistant device, so no sensor was followed - silently. The device is now also found by the camera's stream address (ring-mqtt info sensor) and by the info sensor itself.
 - **Ring motion from Home Assistant's own Ring integration**: when ring-mqtt only delivers the stream and the Ring integration delivers motion and doorbell, its *event* entities (`event.<name>_motion`, `event.<name>_ding`) now start Alcedo events. Its device is matched by the Ring device id or the device / camera name.
 

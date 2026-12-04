@@ -43,14 +43,20 @@ class AlcedoCamera(AlcedoEntity, Camera):
         AlcedoEntity.__init__(self, coordinator, "camera", camera_id)
         Camera.__init__(self)
         self._stream_url: str | None = None
+        self._last_image: bytes | None = None
 
     async def async_camera_image(
         self, width: int | None = None, height: int | None = None
     ) -> bytes | None:
         try:
-            return await self.coordinator.client.camera_snapshot(self.camera_id or "")
+            image = await self.coordinator.client.camera_snapshot(self.camera_id or "")
         except AlcedoError:
-            return None
+            # keep showing the last picture: an error makes the dashboard card
+            # switch to its placeholder until the next refresh (flicker)
+            return self._last_image
+        if isinstance(image, bytes) and image[:2] == b"\xff\xd8":
+            self._last_image = image
+        return image
 
     @property
     def masked(self) -> bool:
