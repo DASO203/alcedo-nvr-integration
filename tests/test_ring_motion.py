@@ -5,15 +5,23 @@ from __future__ import annotations
 import asyncio
 from pathlib import Path
 import sys
+import types
 from types import SimpleNamespace
 
 import pytest
 
 pytest.importorskip("homeassistant")
-sys.path.insert(0, str(Path(__file__).parents[1]))
+ROOT = Path(__file__).parents[1] / "custom_components"
+# load the module without the integration's __init__ (it pulls in the camera platform)
+PACKAGES = (("custom_components", ROOT), ("custom_components.alcedo_nvr", ROOT / "alcedo_nvr"))
+for name, path in PACKAGES:
+    if name not in sys.modules:
+        package = types.ModuleType(name)
+        package.__path__ = [str(path)]
+        sys.modules[name] = package
 
-from custom_components.alcedo_nvr import ring_motion
-from homeassistant.core import State
+from custom_components.alcedo_nvr import ring_motion  # noqa: E402
+from homeassistant.core import State  # noqa: E402
 
 
 def _entry(entity_id: str, device_class: str | None = None, disabled: bool = False):
