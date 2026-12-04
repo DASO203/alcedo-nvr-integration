@@ -16,6 +16,7 @@ from .api import AlcedoClient
 from .const import CONF_API_KEY, DOMAIN
 from .coordinator import AlcedoCoordinator
 from .discovery import CameraScanner
+from .ring_motion import RingMotion
 from .services import async_setup_services
 from .views import async_register as async_register_views
 
@@ -65,6 +66,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: AlcedoConfigEntry) -> bo
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_options_updated))
     scanner.async_start()
+    ring = RingMotion(hass, client, coordinator)  # Ring's motion sensor starts Alcedo events
+    ring.async_start()
+    entry.async_on_unload(ring.async_stop)
     return True
 
 

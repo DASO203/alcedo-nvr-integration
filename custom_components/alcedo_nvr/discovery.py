@@ -178,7 +178,7 @@ def classify_url(url: str) -> dict[str, Any] | None:
             "detect": "both",  # own motion detection works without alarm-server setup
         }
     if parts.port == 8554 and _RING_PATH.search(parts.path):
-        return {"type": "ring", "rtsp_main": url, "record": "on_demand", "detect": "off"}
+        return {"type": "ring", "rtsp_main": url, "record": "on_demand", "detect": "camera"}
     cam: dict[str, Any] = {"type": "generic", "rtsp_main": url}
     if m := _REOLINK_PATH.search(parts.path):
         prefix = parts.path[: m.start()]
@@ -263,7 +263,8 @@ def _ring_mqtt(hass: HomeAssistant) -> list[Candidate]:
         cam = classify_url(url)
         if cam is None:
             continue
-        cam.update(type="ring", record="on_demand", detect="off")
+        # events come from Ring's own motion sensor (ring_motion.py), the stream only opens then
+        cam.update(type="ring", record="on_demand", detect="camera")
         entry = registry.async_get(state.entity_id)
         device_id = entry.device_id if entry else None
         name = state.attributes.get("friendly_name", state.entity_id)

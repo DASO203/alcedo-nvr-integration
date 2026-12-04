@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.9.0] - 2026-12-04
+
+### Added
+- **Ring motion starts Alcedo events by itself**: for Ring cameras taken over from ring-mqtt, the motion sensor (and the doorbell *ding* sensor) of the same device now start an event in Alcedo - the app opens the stream, records the event and lets the AI review it. While motion lasts, the event is extended every 10 seconds. No automation with `alcedo_nvr.trigger` is needed any more.
+
+### Changed
+- New Ring cameras are added with detection *Camera* (Ring's own motion detection) instead of *Off*.
+
 ## [0.8.2] - 2026-12-03
 
 ### Changed

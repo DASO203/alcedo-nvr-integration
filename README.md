@@ -57,7 +57,7 @@ New cameras added to Home Assistant later appear under **Settings → Devices & 
 |---|---|
 | Reolink integration | host, login, channel, exact stream path → Reolink camera AI (person / vehicle / animal) is used |
 | Generic camera, ONVIF, other cameras with RTSP stream | the stream URL; INSTAR (`/11`) and Reolink paths are recognised, sub stream is used for motion detection |
-| ring-mqtt | *Stream Source* of the camera info sensor → Ring is recorded on demand only |
+| ring-mqtt | *Stream Source* of the camera info sensor → Ring is recorded on demand only. Ring's own **motion** and **ding** sensors of the same device start the Alcedo event automatically (recording + AI review) – no automation needed |
 
 Credentials are only passed to the Alcedo app in your local network and are never shown in dialogs or logs. Cameras without an RTSP stream (e.g. the Ring core integration, which uses WebRTC only) cannot be offered.
 
