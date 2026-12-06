@@ -9,6 +9,9 @@
 * **Reolink** (Reolink integration): motion, person, vehicle, animal, package
   and the doorbell button ("visitor"). Alcedo also asks Reolink cameras itself;
   the sensors make doorbells and slow polling react at once.
+* **Every other camera** taken over from Home Assistant (INSTAR, ONVIF, generic
+  RTSP, ...): the motion / occupancy / doorbell sensors of its device. Alcedo's
+  own motion detection on the stream works for these cameras in any case.
 
 The Home Assistant device of an Alcedo camera is found by the takeover link
 ("ring:<device>", "reolink:<entry>:<channel>"), by the stream address (ring-mqtt
@@ -163,6 +166,15 @@ def _reolink_devices(
     return set()
 
 
+def _linked_devices(registry: er.EntityRegistry, cam: dict[str, Any]) -> set[str]:
+    """Any other camera taken over from Home Assistant ("entity:<registry id>")."""
+    link = str(cam.get("ha_entity") or "")
+    if not link.startswith("entity:"):
+        return set()
+    entry = registry.async_get(link.removeprefix("entity:"))
+    return {entry.device_id} if entry is not None and entry.device_id else set()
+
+
 def _label(cam: dict[str, Any], entry: er.RegistryEntry) -> str | None:
     device_class = entry.device_class or entry.original_device_class
     if cam.get("type") == "ring":
@@ -175,6 +187,10 @@ def _label(cam: dict[str, Any], entry: er.RegistryEntry) -> str | None:
     label = REOLINK_LABELS.get(entry.translation_key or "")
     if label is None and device_class == "motion":
         label = "motion"
+    if label is None and device_class == "doorbell":
+        label = "ding"
+    if label == "motion" and cam.get("type") != "reolink":
+        return label  # no object recognition on these cameras: motion is what they have
     if label is None:
         return None
     objects = cam.get("objects") or []
@@ -194,8 +210,8 @@ def event_sensors(hass: HomeAssistant, cameras: list[dict[str, Any]]) -> dict[st
             found |= _ring_core_devices(hass, devices, cam, found)
         elif cam.get("type") == "reolink":
             found = _reolink_devices(hass, registry, devices, cam)
-        else:
-            continue
+        else:  # INSTAR, generic RTSP, ...: the device of the camera taken over
+            found = _linked_devices(registry, cam)
         for device_id in found:
             for entry in er.async_entries_for_device(registry, device_id):
                 if entry.domain not in ("binary_sensor", "event") or entry.disabled:

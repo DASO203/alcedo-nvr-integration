@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.9.2] - 2026-12-06
+
+### Added
+- **Every camera taken over from Home Assistant** (INSTAR, ONVIF, generic RTSP, ...): the motion / occupancy / doorbell sensors of its Home Assistant device now start Alcedo events too - like Ring and Reolink. Together with the Alcedo NVR app 0.9.2 every camera type records without extra set-up.
+
 ## [0.9.1] - 2026-12-04
 
 ### Fixed

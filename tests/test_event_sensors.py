@@ -49,6 +49,11 @@ DEVICES = {
         _entry("event.haustuer_ding", "doorbell", "core1", "ding"),
         _entry("sensor.haustuer_battery", "battery", "core1"),
     ],
+    "instar1": [
+        _entry("camera.garten", device="instar1"),
+        _entry("binary_sensor.garten_alarm", "motion", "instar1"),
+        _entry("binary_sensor.garten_online", "connectivity", "instar1"),
+    ],
     "doorbell": [
         _entry("camera.doorbell_fluent", device="doorbell", unique_id="uid_0_sub"),
         _entry("binary_sensor.doorbell_motion", "motion", "doorbell", "motion"),
@@ -231,3 +236,15 @@ def test_event_entity_triggers_on_every_new_event():
 
     asyncio.run(run())
     assert sent == [("haustuer", "motion"), ("haustuer", "motion")]
+
+
+def test_other_cameras_use_the_sensors_of_their_device(hass, monkeypatch):
+    """INSTAR / generic cameras taken over from Home Assistant: motion of the same device."""
+    registry = SimpleNamespace(
+        async_get=lambda ref: {"reg-123": BY_ID["camera.garten"]}.get(ref, BY_ID.get(ref))
+    )
+    monkeypatch.setattr(es.er, "async_get", lambda _h: registry)
+    cam = {"id": "garten", "type": "instar", "ha_entity": "entity:reg-123", "objects": ["person"]}
+    # motion counts although the camera watches for persons: it cannot tell them apart
+    assert es.event_sensors(hass, [cam]) == {"binary_sensor.garten_alarm": ("garten", "motion")}
+    assert es.event_sensors(hass, [{**cam, "ha_entity": ""}]) == {}
