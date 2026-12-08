@@ -16,6 +16,11 @@ for name, path in PACKAGES:
         package = types.ModuleType(name)
         package.__path__ = [str(path)]
         sys.modules[name] = package
+# the camera platform pulls in numpy & co - only its stream source helper is used
+if "homeassistant.components.camera" not in sys.modules:
+    camera = types.ModuleType("homeassistant.components.camera")
+    camera.async_get_stream_source = None
+    sys.modules["homeassistant.components.camera"] = camera
 
 from custom_components.alcedo_nvr import discovery as d  # noqa: E402
 
