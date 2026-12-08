@@ -93,6 +93,14 @@ class AlcedoCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             # the web UI of the app wants to show the Home Assistant cameras
             self.config_entry.runtime_data.scanner.schedule(0.5)
             return
+        if kind == "offer_add":
+            # the user picked Home Assistant cameras in the Alcedo web UI
+            keys = [str(k) for k in message.get("keys") or []]
+            settings = message.get("settings") if isinstance(message.get("settings"), dict) else {}
+            self.hass.async_create_task(
+                self.config_entry.runtime_data.scanner.async_take_over(keys, settings)
+            )
+            return
         if self.data is None:
             return
         data = {**self.data, "last_event": dict(self.data["last_event"])}

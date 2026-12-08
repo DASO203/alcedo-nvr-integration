@@ -145,6 +145,18 @@
         "data_description": {
           "api_key": "Shown in the Alcedo app under Settings → Connection for the integration (press Show)."
         }
+      },
+      "camera_login": {
+        "title": "Login for {name}",
+        "description": "Home Assistant streams **{name}** (`{address}`) without a login that Alcedo could use. Please enter the camera's login - it is only stored in the Alcedo app.",
+        "data": {
+          "username": "Username",
+          "password": "Password"
+        },
+        "data_description": {
+          "username": "Login of the camera (Reolink and INSTAR usually: admin).",
+          "password": "Password of the camera."
+        }
       }
     },
     "error": {
@@ -155,7 +167,8 @@
       "invalid_camera_auth": "The camera rejected the login. Check username and password.",
       "invalid_address": "Please enter an IP address, a host name or an rtsp:// address.",
       "app_update_required": "Please update the Alcedo NVR app first - this version does not support the camera search yet.",
-      "invalid_stream_url": "The address must start with rtsp://"
+      "invalid_stream_url": "The address must start with rtsp://",
+      "camera_gone": "The camera's stream is no longer available in Home Assistant."
     },
     "abort": {
       "already_configured": "Alcedo NVR is already connected. The connection data was refreshed - your cameras appear in the Alcedo app within a few seconds.",
@@ -291,6 +304,18 @@
           "manual_camera": "Add a camera manually",
           "done": "Close"
         }
+      },
+      "camera_login": {
+        "title": "Login for {name}",
+        "description": "Home Assistant streams **{name}** (`{address}`) without a login that Alcedo could use. Please enter the camera's login - it is only stored in the Alcedo app.",
+        "data": {
+          "username": "Username",
+          "password": "Password"
+        },
+        "data_description": {
+          "username": "Login of the camera (Reolink and INSTAR usually: admin).",
+          "password": "Password of the camera."
+        }
       }
     },
     "error": {
@@ -300,7 +325,8 @@
       "invalid_camera_auth": "The camera rejected the login. Check username and password.",
       "invalid_address": "Please enter an IP address, a host name or an rtsp:// address.",
       "app_update_required": "Please update the Alcedo NVR app first - this version does not support the camera search yet.",
-      "invalid_stream_url": "The address must start with rtsp://"
+      "invalid_stream_url": "The address must start with rtsp://",
+      "camera_gone": "The camera's stream is no longer available in Home Assistant."
     },
     "abort": {
       "not_loaded": "Alcedo NVR is not loaded. Is the app running?",

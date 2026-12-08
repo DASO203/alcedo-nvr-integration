@@ -2,15 +2,18 @@
 
 Sources:
 
-* **Reolink integration** - host, login and channel come from its config
-  entry, so Alcedo can use the camera's own AI (person / vehicle / animal).
+* **Reolink cameras** - the stream of the camera entity tells host and channel,
+  so Alcedo can use the camera's own AI (person / vehicle / animal).
 * **Any camera entity with an RTSP stream** (Generic camera, ONVIF, ...) -
   the stream URL Home Assistant itself uses. INSTAR and ring-mqtt streams are
   recognised by their URL.
 * **ring-mqtt** - the ``stream_Source`` attribute of the camera info sensor.
 
-Nothing is sent anywhere until the user confirms a camera. Credentials stay
-in memory and are only passed to the Alcedo app (local network).
+The search keeps name, kind and address only - never a login. Config entries
+of other integrations are not read. Only after the user picked a camera (setup
+or options dialog, a discovered camera, or the Alcedo web UI)
+:func:`async_resolve` reads that camera's stream source again and hands it to
+the Alcedo app. If the stream carries no login, the dialog asks for it.
 """
 
 from __future__ import annotations
@@ -22,7 +25,7 @@ from datetime import timedelta
 import logging
 import re
 from typing import TYPE_CHECKING, Any
-from urllib.parse import unquote, urlsplit, urlunsplit
+from urllib.parse import parse_qs, quote, unquote, urlsplit, urlunsplit
 
 from homeassistant.components.camera import async_get_stream_source
 from homeassistant.config_entries import SOURCE_INTEGRATION_DISCOVERY
@@ -58,7 +61,7 @@ class Candidate:
     name: str
     origin: str  # reolink | instar | ring_mqtt | generic | <platform>
     entity_id: str | None
-    camera: dict[str, Any] = field(repr=False)  # payload for the app (with credentials)
+    camera: dict[str, Any] = field(repr=False)  # what the app needs - WITHOUT login
 
     @property
     def stream_id(self) -> str:
@@ -72,23 +75,42 @@ class Candidate:
             return _strip_credentials(url)
         return self.camera.get("host", "")
 
-    def payload(
-        self,
-        record: str = AUTO,
-        detect: str = AUTO,
-        objects: list[str] | None = None,
-        capture: str | None = None,
-    ) -> dict[str, Any]:
-        cam = {**self.camera, "name": self.name, "ha_entity": self.key}
-        if capture:
-            cam["capture"] = capture
-        if record != AUTO:
-            cam["record"] = record
-        if detect != AUTO:
-            cam["detect"] = detect
-        if objects:
-            cam["objects"] = ", ".join(objects)
-        return cam
+    def offer(self) -> dict[str, Any]:
+        """What the Alcedo web UI may show before the user picked the camera."""
+        return {
+            "key": self.key,
+            "name": self.name,
+            "origin": self.origin,
+            "address": self.address,
+            "type": self.camera.get("type", "generic"),
+        }
+
+
+def with_settings(cam: dict[str, Any], settings: dict[str, Any]) -> dict[str, Any]:
+    """Camera payload plus the user's choices (capture, record, detect, objects, ...)."""
+    out = dict(cam)
+    for key in ("capture", "record", "detect", "objects", "motion_sensitivity"):
+        value = settings.get(key)
+        if value in (None, "", [], AUTO):
+            continue
+        if key in ("record", "detect") and cam.get("type") == "ring":
+            continue  # Ring: on-demand recording, alarms from Ring itself (battery)
+        out[key] = ", ".join(value) if isinstance(value, list) else value
+    return out
+
+
+def needs_login(cam: dict[str, Any]) -> bool:
+    """Reolink / INSTAR without a login in the stream: the dialog has to ask."""
+    return cam.get("type") in ("reolink", "instar") and not cam.get("password")
+
+
+def with_login(cam: dict[str, Any], username: str, password: str) -> dict[str, Any]:
+    """The camera with the login the user entered."""
+    out = {**cam, "username": username, "password": password}
+    for key in ("rtsp_main", "rtsp_sub"):
+        if out.get(key):
+            out[key] = _login_in_url(out[key], username, password)
+    return out
 
 
 # ------------------------------------------------------------------ helpers
@@ -126,6 +148,36 @@ def stream_id(url: str) -> str:
     path = re.sub(r"_(main|sub|ext)$", "", path)
     path = re.sub(r"^/1[123]$", "/1x", path)
     return f"{host}:{port}{path}"
+
+
+def _without_login(cam: dict[str, Any]) -> dict[str, Any]:
+    out = {k: v for k, v in cam.items() if k not in ("username", "password")}
+    for key in ("rtsp_main", "rtsp_sub"):
+        if out.get(key):
+            out[key] = _strip_credentials(out[key])
+    return out
+
+
+def _login_in_url(url: str, username: str, password: str) -> str:
+    parts = urlsplit(url)
+    netloc = parts.hostname or ""
+    if parts.port:
+        netloc += f":{parts.port}"
+    if username:
+        netloc = f"{quote(username, safe='')}:{quote(password, safe='')}@{netloc}"
+    return urlunsplit((parts.scheme, netloc, parts.path, parts.query, ""))
+
+
+def login_from_url(url: str) -> tuple[str, str]:
+    """User and password of a stream URL (RTSP: user:pass@, RTMP / FLV: ?user=&password=)."""
+    try:
+        parts = urlsplit(url)
+    except ValueError:
+        return "", ""
+    if parts.username:
+        return unquote(parts.username), unquote(parts.password or "")
+    query = parse_qs(parts.query)
+    return (query.get("user") or [""])[0], (query.get("password") or [""])[0]
 
 
 def _with_path(url: str, path: str) -> str:
@@ -198,43 +250,68 @@ def _reolink_channel(source: str | None) -> int | None:
     return None
 
 
-async def _reolink(hass: HomeAssistant, entry: er.RegistryEntry) -> Candidate | None:
-    cfg = hass.config_entries.async_get_entry(entry.config_entry_id or "")
-    if cfg is None or not cfg.data.get("host") or entry.disabled_by:
-        return None
-    source = await _stream_source(hass, entry.entity_id)
+def reolink_camera(source: str | None) -> dict[str, Any] | None:
+    """Reolink camera payload from the stream source of its camera entity."""
     channel = _reolink_channel(source)
-    if channel is None:
+    if channel is None or not source:
         return None
-    data = cfg.data
+    parts = urlsplit(source)
+    if not parts.hostname:
+        return None
+    username, password = login_from_url(source)
     cam: dict[str, Any] = {
         "type": "reolink",
-        "host": data["host"],
-        "port": data.get("port"),
-        "username": data.get("username", ""),
-        "password": data.get("password", ""),
-        "use_https": bool(data.get("use_https", True)),
+        "host": parts.hostname,
+        "username": username,
+        "password": password,
         "channel": channel,
     }
-    if source and urlsplit(source).scheme.lower() in ("rtsp", "rtsps"):
+    if parts.scheme.lower() in ("rtsp", "rtsps"):
         # keep the exact path the camera uses (h264Preview_ / Preview_ for H.265)
         classified = classify_url(source) or {}
         cam["rtsp_main"] = classified.get("rtsp_main", "")
         cam["rtsp_sub"] = classified.get("rtsp_sub", "")
+    return cam
+
+
+def _ring_camera(url: str) -> dict[str, Any] | None:
+    cam = classify_url(url)
+    if cam is not None:
+        # events come from Ring's own motion sensor, the stream only opens then
+        cam.update(type="ring", record="on_demand", detect="camera")
+    return cam
+
+
+def _stream_attribute(attributes: Any) -> str:
+    return next(
+        (
+            str(v)
+            for k, v in attributes.items()
+            if re.sub(r"[^a-z]", "", k.lower()) == "streamsource"
+        ),
+        "",
+    )
+
+
+async def _reolink(hass: HomeAssistant, entry: er.RegistryEntry) -> Candidate | None:
+    if entry.disabled_by:
+        return None
+    cam = reolink_camera(await _stream_source(hass, entry.entity_id))
+    if cam is None:
+        return None
     return Candidate(
-        key=f"reolink:{cfg.entry_id}:{channel}",
+        key=f"reolink:{entry.config_entry_id or entry.id}:{cam['channel']}",
         name=_device_name(hass, entry),
         origin="reolink",
         entity_id=entry.entity_id,
-        camera=cam,
+        camera=_without_login(cam),
     )
 
 
 async def _other(hass: HomeAssistant, entry: er.RegistryEntry) -> Candidate | None:
     if entry.disabled_by:
         return None
-    source = await _stream_source(hass, entry.entity_id)
-    cam = classify_url(source or "")
+    cam = classify_url(await _stream_source(hass, entry.entity_id) or "")
     if cam is None:
         return None
     origin = {"instar": "instar", "ring": "ring_mqtt"}.get(cam["type"], entry.platform)
@@ -243,7 +320,7 @@ async def _other(hass: HomeAssistant, entry: er.RegistryEntry) -> Candidate | No
         name=_device_name(hass, entry),
         origin=origin,
         entity_id=entry.entity_id,
-        camera=cam,
+        camera=_without_login(cam),
     )
 
 
@@ -252,19 +329,9 @@ def _ring_mqtt(hass: HomeAssistant) -> list[Candidate]:
     registry = er.async_get(hass)
     found = []
     for state in hass.states.async_all("sensor"):
-        url = next(
-            (
-                str(v)
-                for k, v in state.attributes.items()
-                if re.sub(r"[^a-z]", "", k.lower()) == "streamsource"
-            ),
-            "",
-        )
-        cam = classify_url(url)
+        cam = _ring_camera(_stream_attribute(state.attributes))
         if cam is None:
             continue
-        # events come from Ring's own motion sensor (ring_motion.py), the stream only opens then
-        cam.update(type="ring", record="on_demand", detect="camera")
         entry = registry.async_get(state.entity_id)
         device_id = entry.device_id if entry else None
         name = state.attributes.get("friendly_name", state.entity_id)
@@ -276,10 +343,26 @@ def _ring_mqtt(hass: HomeAssistant) -> list[Candidate]:
                 name=str(name).removesuffix(" Info").strip(),
                 origin="ring_mqtt",
                 entity_id=state.entity_id,
-                camera=cam,
+                camera=_without_login(cam),
             )
         )
     return found
+
+
+async def async_resolve(hass: HomeAssistant, cand: Candidate) -> dict[str, Any] | None:
+    """The camera for the Alcedo app, with the login from its stream source.
+
+    Only called after the user picked this camera. None: the stream is gone.
+    """
+    if cand.key.startswith("ring:"):
+        state = hass.states.get(cand.entity_id or "")
+        cam = _ring_camera(_stream_attribute(state.attributes)) if state else None
+    else:
+        source = await _stream_source(hass, cand.entity_id or "")
+        cam = reolink_camera(source) if cand.origin == "reolink" else classify_url(source or "")
+    if cam is None:
+        return None
+    return {**cam, "name": cand.name, "ha_entity": cand.key}
 
 
 async def async_find_cameras(hass: HomeAssistant) -> list[Candidate]:
@@ -391,18 +474,8 @@ class CameraScanner:
             _LOGGER.debug("Camera scan skipped, app not reachable: %s", err)
             return 0
         try:
-            await self.entry.runtime_data.client.offer_cameras(
-                [
-                    {
-                        "key": cand.key,
-                        "name": cand.name,
-                        "origin": cand.origin,
-                        "address": cand.address,
-                        "camera": cand.payload(),
-                    }
-                    for cand in new
-                ]
-            )
+            # name, kind and address only - the login follows when the user picks a camera
+            await self.entry.runtime_data.client.offer_cameras([cand.offer() for cand in new])
         except AlcedoNotSupported:
             pass  # app older than 0.7.0
         except AlcedoError as err:
@@ -419,3 +492,36 @@ class CameraScanner:
         if new:
             _LOGGER.debug("Offered %d camera(s) to Alcedo: %s", len(new), [c.name for c in new])
         return len(new)
+
+    async def async_take_over(self, keys: list[str], settings: dict[str, Any]) -> None:
+        """The user picked cameras in the Alcedo web UI: hand them over with their login."""
+        try:
+            new = await async_find_new_cameras(self.hass, self.entry)
+        except AlcedoError as err:
+            _LOGGER.warning("Cameras not handed to Alcedo: %s", err)
+            return
+        chosen = [c for c in new if c.key in keys]
+        cams = []
+        for cand in chosen:
+            cam = await async_resolve(self.hass, cand)
+            if cam is None:
+                _LOGGER.warning("Camera %s: stream no longer available", cand.name)
+            elif needs_login(cam):
+                # no login in the stream: the Home Assistant dialog asks for it
+                discovery_flow.async_create_flow(
+                    self.hass,
+                    DOMAIN,
+                    context={"source": SOURCE_INTEGRATION_DISCOVERY},
+                    data={"key": cand.key, "name": cand.name, "origin": cand.origin},
+                )
+                _LOGGER.info("Camera %s needs a login: see Settings > Devices", cand.name)
+            else:
+                cams.append(with_settings(cam, settings))
+        if not cams:
+            return
+        try:
+            await self.entry.runtime_data.client.add_cameras(cams)
+        except AlcedoError as err:
+            _LOGGER.warning("Cameras not handed to Alcedo: %s", err)
+            return
+        _LOGGER.info("Handed to Alcedo: %s", ", ".join(c["name"] for c in cams))

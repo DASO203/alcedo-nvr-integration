@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.3] - 2026-12-08
+
+### Changed
+- **No credentials of other integrations are read any more** (HACS review): the camera search no longer reads the Reolink integration's config entry. Host and channel come from the camera entity's stream only, and the search keeps no login at all - the Alcedo app gets name, kind and address of the cameras it could take over, nothing else.
+- **Logins are handed over only after you picked a camera** (setup, Configure, a discovered camera or *Add camera* in the Alcedo web UI): only then the camera's stream source is read again and passed to the app. If the stream carries no login, a new step asks for it. Needs the Alcedo NVR app 0.9.9 for *Add camera* in its web UI.
+- The API key is a hidden password field in the manual setup and in the re-authentication dialog.
+
 ## [0.9.2] - 2026-12-06
 
 ### Added

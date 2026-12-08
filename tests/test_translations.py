@@ -42,9 +42,10 @@ def test_flow_steps_have_texts():
     import re
 
     strings = json.loads((BASE / "strings.json").read_text(encoding="utf-8"))
-    source = (BASE / "config_flow.py").read_text(encoding="utf-8") + (
-        BASE / "manual_flow.py"
-    ).read_text(encoding="utf-8")
+    source = "".join(
+        (BASE / f).read_text(encoding="utf-8")
+        for f in ("config_flow.py", "manual_flow.py", "take_over.py")
+    )
     shared = {"manual_camera", "manual_search", "manual_stream", "manual_confirm"}
     for step in set(re.findall(r'step_id="([a-z_]+)"', source)):
         sections = [s for s in ("config", "options") if step in strings[s]["step"]]

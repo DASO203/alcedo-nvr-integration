@@ -39,6 +39,8 @@ from homeassistant.helpers.selector import (
     SelectSelectorConfig,
     SelectSelectorMode,
     TextSelector,
+    TextSelectorConfig,
+    TextSelectorType,
 )
 from homeassistant.helpers.service_info.hassio import HassioServiceInfo
 
@@ -66,6 +68,7 @@ from .const import (
 )
 from .discovery import Candidate, async_find_cameras, not_in_alcedo
 from .manual_flow import ManualCameraSteps
+from .take_over import TakeOverSteps
 
 if TYPE_CHECKING:
     from . import AlcedoConfigEntry
@@ -94,6 +97,11 @@ def _origin(hass: HomeAssistant, origin: str) -> str:
 
 def _label(hass: HomeAssistant, cand: Candidate) -> str:
     return f"{cand.name} · {_origin(hass, cand.origin)} · {cand.address}"
+
+
+def _secret() -> TextSelector:
+    """Hidden input (API key)."""
+    return TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
 
 
 def _select(key: str, options: tuple[str, ...], multiple: bool = False) -> SelectSelector:
@@ -159,21 +167,7 @@ def _pcloud_schema(o: dict[str, Any], full: bool) -> vol.Schema:
     return vol.Schema(schema)
 
 
-async def _add(client: AlcedoClient, cands: list[Candidate], user_input: dict[str, Any]) -> None:
-    await client.add_cameras(
-        [
-            c.payload(
-                user_input.get(CONF_RECORD, AUTO),
-                user_input.get(CONF_DETECT, AUTO),
-                user_input.get(CONF_OBJECTS),
-                user_input.get(CONF_CAPTURE),
-            )
-            for c in cands
-        ]
-    )
-
-
-class AlcedoConfigFlow(ManualCameraSteps, ConfigFlow, domain=DOMAIN):
+class AlcedoConfigFlow(TakeOverSteps, ManualCameraSteps, ConfigFlow, domain=DOMAIN):
     """Handle a config flow."""
 
     VERSION = 1
@@ -277,7 +271,7 @@ class AlcedoConfigFlow(ManualCameraSteps, ConfigFlow, domain=DOMAIN):
                         vol.Required(CONF_PORT, default=DEFAULT_PORT): NumberSelector(
                             NumberSelectorConfig(min=1, max=65535, mode=NumberSelectorMode.BOX)
                         ),
-                        vol.Required(CONF_API_KEY): TextSelector(),
+                        vol.Required(CONF_API_KEY): _secret(),
                     }
                 ),
                 user_input or {},
@@ -339,7 +333,7 @@ class AlcedoConfigFlow(ManualCameraSteps, ConfigFlow, domain=DOMAIN):
         return self.async_show_form(
             step_id="reauth_confirm",
             data_schema=self.add_suggested_values_to_schema(
-                vol.Schema({vol.Required(CONF_API_KEY): TextSelector()}), suggested
+                vol.Schema({vol.Required(CONF_API_KEY): _secret()}), suggested
             ),
             description_placeholders={"host": f"{entry.data[CONF_HOST]}:{entry.data[CONF_PORT]}"},
             errors=errors,
@@ -352,18 +346,13 @@ class AlcedoConfigFlow(ManualCameraSteps, ConfigFlow, domain=DOMAIN):
     ) -> ConfigFlowResult:
         """Offer the cameras that already exist in Home Assistant."""
         client = self._client()
-        errors: dict[str, str] = {}
+        errors = self._take_over_error()
         if user_input is not None:
             chosen = [self._candidates[k] for k in user_input.get(CONF_CAMERAS, [])]
             if chosen:
-                try:
-                    await _add(client, chosen, user_input)
-                except AlcedoError:
-                    errors["base"] = "add_failed"
-            if not errors:
-                self._manual_added = [c.name for c in chosen]
-                return await self.async_step_cameras_more()
-        else:
+                return await self._take_over(client, chosen, user_input)
+            return await self.async_step_cameras_more()
+        if not errors:
             try:
                 found = not_in_alcedo(await async_find_cameras(self.hass), await client.cameras())
             except AlcedoError:
@@ -457,16 +446,9 @@ class AlcedoConfigFlow(ManualCameraSteps, ConfigFlow, domain=DOMAIN):
         )
         if cand is None:
             return self.async_abort(reason="camera_gone")
-        errors: dict[str, str] = {}
+        errors = self._take_over_error()
         if user_input is not None:
-            try:
-                await _add(hub.runtime_data.client, [cand], user_input)
-            except AlcedoError:
-                errors["base"] = "add_failed"
-            else:
-                return self.async_abort(
-                    reason="camera_added", description_placeholders={"name": cand.name}
-                )
+            return await self._take_over(hub.runtime_data.client, [cand], user_input)
         return self.async_show_form(
             step_id="camera_confirm",
             data_schema=vol.Schema(_camera_settings_schema({})),
@@ -478,13 +460,27 @@ class AlcedoConfigFlow(ManualCameraSteps, ConfigFlow, domain=DOMAIN):
             errors=errors,
         )
 
+    async def _taken_over(self, names: list[str]) -> ConfigFlowResult:
+        if self._camera_key:  # a discovered camera
+            return self.async_abort(
+                reason="camera_added",
+                description_placeholders={"name": ", ".join(names) or self._camera_name},
+            )
+        self._manual_added = names
+        return await self.async_step_cameras_more()
+
+    async def _take_over_failed(self) -> ConfigFlowResult:
+        if self._camera_key:
+            return await self.async_step_camera_confirm()
+        return await self.async_step_cameras()
+
     @staticmethod
     @callback
     def async_get_options_flow(config_entry: ConfigEntry) -> OptionsFlow:
         return AlcedoOptionsFlow()
 
 
-class AlcedoOptionsFlow(ManualCameraSteps, OptionsFlow):
+class AlcedoOptionsFlow(TakeOverSteps, ManualCameraSteps, OptionsFlow):
     """Configure: cameras, pCloud, automatic camera search."""
 
     def __init__(self) -> None:
@@ -514,6 +510,12 @@ class AlcedoOptionsFlow(ManualCameraSteps, OptionsFlow):
         """Close the dialog."""
         return self._save()
 
+    async def _taken_over(self, names: list[str]) -> ConfigFlowResult:
+        return self._save()
+
+    async def _take_over_failed(self) -> ConfigFlowResult:
+        return await self.async_step_add_cameras()
+
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if self.config_entry.state is not ConfigEntryState.LOADED:
             return self.async_abort(reason="not_loaded")
@@ -525,18 +527,13 @@ class AlcedoOptionsFlow(ManualCameraSteps, OptionsFlow):
     async def async_step_add_cameras(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        errors: dict[str, str] = {}
+        errors = self._take_over_error()
         if user_input is not None:
             chosen = [self._candidates[k] for k in user_input.get(CONF_CAMERAS, [])]
             if not chosen:
                 return self._save()
-            try:
-                await _add(self._client, chosen, user_input)
-            except AlcedoError:
-                errors["base"] = "add_failed"
-            else:
-                return self._save()
-        else:
+            return await self._take_over(self._client, chosen, user_input)
+        if not errors:
             try:
                 found = not_in_alcedo(
                     await async_find_cameras(self.hass), await self._client.cameras()
