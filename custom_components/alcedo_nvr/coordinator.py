@@ -80,6 +80,7 @@ class AlcedoCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     async def handle_message(self, message: dict[str, Any]) -> None:
         kind = message.get("type")
         if kind == "hello":
+            self.hass.async_create_task(self._tell_pcloud_mode())
             if self._camera_set_changed(message.get("info") or {}):
                 # cameras were added / removed (e.g. taken over from Home Assistant)
                 _LOGGER.info("Alcedo camera list changed, reloading the integration")
@@ -88,6 +89,10 @@ class AlcedoCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             await self.async_request_refresh()
             # (re)connected: hand the app the Home Assistant cameras right away
             self.config_entry.runtime_data.scanner.schedule(2)
+            return
+        if kind in ("archive_link", "archive_list"):
+            # the app plays an alarm kept in pCloud / looks for older uploads
+            self.hass.async_create_task(self._archive_answer(message))
             return
         if kind == "scan_request":
             # the web UI of the app wants to show the Home Assistant cameras
@@ -130,6 +135,38 @@ class AlcedoCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         old = {c["id"] for c in self.data["info"].get("cameras", [])}
         return old != {c["id"] for c in info["cameras"]}
 
+    def pcloud_mode(self) -> str:
+        """What this integration uploads to pCloud right now."""
+        mode = self.config_entry.options.get(CONF_PCLOUD_MODE, PCLOUD_OFF)
+        if not self.hass.services.has_service(PCLOUD_DOMAIN, PCLOUD_SERVICE):
+            return PCLOUD_OFF
+        return mode
+
+    async def _tell_pcloud_mode(self) -> None:
+        """The app waits for the pCloud upload before it deletes an alarm locally."""
+        try:
+            await self.client.archive_mode(self.pcloud_mode())
+        except AlcedoError as err:  # older app: no archive yet
+            _LOGGER.debug("App does not take the pCloud mode: %s", err)
+
+    async def _archive_answer(self, message: dict[str, Any]) -> None:
+        archive = self.archive
+        reply: dict[str, Any] = {"request": message.get("request")}
+        if message.get("type") == "archive_link":
+            name = str(message.get("name") or "")
+            path = message.get("path") or archive.path_of(name)
+            if not path and name:
+                await archive.async_refresh(force=True)
+                path = archive.path_of(name) or f"{archive.folder.strip('/')}/{name}"
+            reply["url"] = await archive.async_link_path(str(path)) if path else None
+        else:
+            await archive.async_refresh(force=True)
+            reply["files"] = archive.paths()
+        try:
+            await self.client.archive_reply(reply)
+        except AlcedoError as err:
+            _LOGGER.debug("Answer to the app failed: %s", err)
+
     async def _pcloud_call(self, data: dict[str, Any], wants_response: bool) -> Any:
         return await self.hass.services.async_call(
             PCLOUD_DOMAIN, PCLOUD_SERVICE, data, blocking=True, return_response=wants_response
@@ -152,6 +189,8 @@ class AlcedoCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self.hass.services.supports_response(PCLOUD_DOMAIN, PCLOUD_SERVICE)
             is not SupportsResponse.NONE
         )
+        uploaded: list[str] = []
+        failed = False
         for kind, path in paths:
             if not path:
                 continue
@@ -172,13 +211,23 @@ class AlcedoCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     data.pop("date_subfolders")
                     result = await self._pcloud_call(data, wants_response)
                     _LOGGER.info("Update pCloud Sync to 0.7.0 to upload without date folders")
+                remote = f"{subfolder.strip('/')}/{path.rsplit('/', 1)[-1]}"
                 if isinstance(result, dict) and result.get("remote_path"):
-                    self.archive.record(event, kind, result["remote_path"])
+                    remote = result["remote_path"]
+                    self.archive.record(event, kind, remote)
+                uploaded.append(remote)
                 self.pcloud_uploads += 1
                 self.pcloud_last_error = None
             except Exception as err:
+                failed = True
                 self.pcloud_last_error = str(err)
                 _LOGGER.warning("pCloud upload of %s failed: %s", path, err)
+        if uploaded and not failed:
+            # everything is in pCloud: the app may delete its local copy (if set so)
+            try:
+                await self.client.archived(event["id"], uploaded)
+            except AlcedoError as err:
+                _LOGGER.debug("App does not take the upload report: %s", err)
         self.async_update_listeners()
 
 

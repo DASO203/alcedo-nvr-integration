@@ -185,6 +185,34 @@ class PcloudArchive:
     def get(self, event_id: str) -> dict[str, Any] | None:
         return self.events.get(event_id)
 
+    def paths(self) -> list[str]:
+        """Every archived file in pCloud (clips and snapshots)."""
+        return [
+            item[kind]
+            for item in self.events.values()
+            for kind in ("clip", "snapshot")
+            if item.get(kind)
+        ]
+
+    def path_of(self, name: str) -> str | None:
+        """pCloud path of an uploaded file, by its name."""
+        return next((p for p in self.paths() if p.rsplit("/", 1)[-1] == name), None)
+
+    async def async_link_path(self, path: str) -> str | None:
+        """Temporary download URL of a file in pCloud Sync's folder."""
+        if not self.available:
+            return None
+        try:
+            result = await self.hass.services.async_call(
+                "pcloud_sync", PCLOUD_LINK, {"path": path}, blocking=True, return_response=True
+            )
+        except Exception as err:
+            self.last_error = str(err)
+            _LOGGER.debug("pCloud link for %s failed: %s", path, err)
+            return None
+        url = (result or {}).get("url")
+        return url if isinstance(url, str) and url.startswith("https://") else None
+
     async def async_link(self, event_id: str, kind: str) -> str | None:
         """Temporary download URL of an archived clip / snapshot."""
         item = self.events.get(event_id)

@@ -248,3 +248,19 @@ def test_other_cameras_use_the_sensors_of_their_device(hass, monkeypatch):
     # motion counts although the camera watches for persons: it cannot tell them apart
     assert es.event_sensors(hass, [cam]) == {"binary_sensor.garten_alarm": ("garten", "motion")}
     assert es.event_sensors(hass, [{**cam, "ha_entity": ""}]) == {}
+
+
+def test_archive_finds_pcloud_files_by_name():
+    """The app asks for an alarm kept in pCloud by its file name."""
+    from custom_components.alcedo_nvr.archive import PcloudArchive
+
+    arch = PcloudArchive.__new__(PcloudArchive)
+    arch.events = {
+        "e1": {"clip": "alcedo/2026-12-02_08-27-38_Einfahrt.mp4", "snapshot": "alcedo/s.jpg"},
+        "e2": {"snapshot": "alcedo/2026-12-02_09-00-00_Garten.jpg"},
+    }
+    assert arch.path_of("2026-12-02_08-27-38_Einfahrt.mp4") == (
+        "alcedo/2026-12-02_08-27-38_Einfahrt.mp4"
+    )
+    assert arch.path_of("missing.mp4") is None
+    assert len(arch.paths()) == 3

@@ -125,6 +125,20 @@ class AlcedoClient:
             raise AlcedoError(f"HTTP {resp.status}")
         return resp
 
+    async def archive_mode(self, pcloud: str) -> None:
+        """Tell the app what this integration uploads to pCloud (off | confirmed | all)."""
+        await self._request("POST", "/archive/integration", json={"pcloud": pcloud})
+
+    async def archived(self, event_id: str, paths: list[str]) -> None:
+        """An alarm arrived in pCloud (the app may delete its local copy)."""
+        await self._request(
+            "POST", f"/events/{event_id}/archived", json={"target": "pcloud", "paths": paths}
+        )
+
+    async def archive_reply(self, reply: dict[str, Any]) -> None:
+        """Answer a question of the app (pCloud link / listing)."""
+        await self._request("POST", "/archive/reply", json=reply)
+
     async def open_file(self, event_id: str, kind: str) -> aiohttp.ClientResponse:
         """Open a snapshot / clip download (caller must release the response)."""
         name = "clip.mp4" if kind == "clip" else "snapshot.jpg"

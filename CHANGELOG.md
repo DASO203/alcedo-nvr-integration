@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.9.4] - 2026-12-10
+
+### Added
+- **Alarms kept only in pCloud** (with the Alcedo NVR app 0.9.13 and its option *Keep alarms only at the export target*): after all files of an alarm were uploaded to pCloud, the integration reports it to the app, which then deletes its local copy. The app knows whether the integration uploads to pCloud and waits for this report before deleting anything.
+- The app plays such alarms from pCloud: it asks the integration for a temporary pCloud link (the link never reaches the browser), and for the list of uploaded files to bring back older alarms into its event list.
+
 ## [0.9.3] - 2026-12-08
 
 ### Changed
