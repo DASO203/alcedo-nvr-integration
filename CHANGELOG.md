@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.9.6] - 2026-12-11
+
+### Added
+- Uploads alarms to pCloud that the Alcedo app hands over at the end of their retention time ("Keep recordings") because they are not in pCloud yet - the app keeps them locally until the upload is reported (needs app 0.9.16).
+
 ## [0.9.5] - 2026-12-11
 
 ### Fixed

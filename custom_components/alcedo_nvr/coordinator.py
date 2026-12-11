@@ -90,6 +90,10 @@ class AlcedoCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             # (re)connected: hand the app the Home Assistant cameras right away
             self.config_entry.runtime_data.scanner.schedule(2)
             return
+        if kind == "archive_upload" and isinstance(message.get("event"), dict):
+            # an alarm at the end of its retention that is not in pCloud yet
+            self.hass.async_create_task(self._to_pcloud(message["event"]))
+            return
         if kind in ("archive_link", "archive_list"):
             # the app plays an alarm kept in pCloud / looks for older uploads
             self.hass.async_create_task(self._archive_answer(message))
