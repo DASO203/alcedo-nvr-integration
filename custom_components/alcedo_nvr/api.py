@@ -125,9 +125,12 @@ class AlcedoClient:
             raise AlcedoError(f"HTTP {resp.status}")
         return resp
 
-    async def archive_mode(self, pcloud: str) -> None:
-        """Tell the app what this integration uploads to pCloud (off | confirmed | all)."""
-        await self._request("POST", "/archive/integration", json={"pcloud": pcloud})
+    async def archive_mode(self, pcloud: str, links: bool) -> None:
+        """Tell the app what this integration uploads to pCloud (off | confirmed | all)
+        and whether it can fetch pCloud links (also for uploads by pCloud Sync itself)."""
+        await self._request(
+            "POST", "/archive/integration", json={"pcloud": pcloud, "pcloud_links": links}
+        )
 
     async def archived(self, event_id: str, paths: list[str]) -> None:
         """An alarm arrived in pCloud (the app may delete its local copy)."""

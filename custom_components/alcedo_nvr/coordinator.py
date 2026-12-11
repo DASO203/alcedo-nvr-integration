@@ -145,7 +145,7 @@ class AlcedoCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     async def _tell_pcloud_mode(self) -> None:
         """The app waits for the pCloud upload before it deletes an alarm locally."""
         try:
-            await self.client.archive_mode(self.pcloud_mode())
+            await self.client.archive_mode(self.pcloud_mode(), self.archive.available)
         except AlcedoError as err:  # older app: no archive yet
             _LOGGER.debug("App does not take the pCloud mode: %s", err)
 

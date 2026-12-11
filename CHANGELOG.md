@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.9.5] - 2026-12-11
+
+### Fixed
+- Alarms kept in pCloud play in the Alcedo app also when **pCloud Sync uploads the export folder itself** (watch folder) and the integration's own pCloud upload is off: the integration now tells the app that it can fetch pCloud links whenever pCloud Sync is installed (needs app 0.9.15).
+
 ## [0.9.4] - 2026-12-10
 
 ### Added
