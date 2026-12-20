@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.9.7] - 2026-12-20
+
+### Added
+- **pCloud status in the Alcedo web UI** (needs the app 0.9.24): the integration tells the app what it uploads to pCloud, to which folder, how many uploads it made, the last upload and the last error - after every upload and every 5 minutes.
+- It also tells the app the folder settings of pCloud Sync (target folder, watch folders, exclude patterns - never its login), so the app can warn when pCloud Sync uploads Alcedo's recording folder as well.
+- **Sensors linked in the Alcedo web UI** (camera settings, app 0.9.24): any binary sensor or event entity of any integration starts the camera's alarms. The integration hands the web UI the sensors to choose from (motion, occupancy, doorbells, detections) and the links in use.
+- **A ring-mqtt stream added as a normal RTSP camera** gets Ring's motion and doorbell sensors (found by its stream address, like a Ring camera).
+
 ## [0.9.6] - 2026-12-11
 
 ### Added

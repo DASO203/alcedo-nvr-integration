@@ -125,12 +125,20 @@ class AlcedoClient:
             raise AlcedoError(f"HTTP {resp.status}")
         return resp
 
-    async def archive_mode(self, pcloud: str, links: bool) -> None:
-        """Tell the app what this integration uploads to pCloud (off | confirmed | all)
-        and whether it can fetch pCloud links (also for uploads by pCloud Sync itself)."""
-        await self._request(
-            "POST", "/archive/integration", json={"pcloud": pcloud, "pcloud_links": links}
-        )
+    async def archive_mode(
+        self, pcloud: str, links: bool, status: dict[str, Any] | None = None
+    ) -> None:
+        """Tell the app what this integration uploads to pCloud (off | confirmed | all),
+        whether it can fetch pCloud links (also for uploads by pCloud Sync itself) and
+        where everything goes (shown in the app's web UI, app 0.9.24+)."""
+        body: dict[str, Any] = {"pcloud": pcloud, "pcloud_links": links}
+        if status is not None:
+            body["pcloud_status"] = status
+        await self._request("POST", "/archive/integration", json=body)
+
+    async def ha_sensors(self, payload: dict[str, Any]) -> None:
+        """Sensors the app's web UI can link to a camera, and the links in use (app 0.9.24+)."""
+        await self._request("POST", "/ha/sensors", json=payload)
 
     async def archived(self, event_id: str, paths: list[str]) -> None:
         """An alarm arrived in pCloud (the app may delete its local copy)."""

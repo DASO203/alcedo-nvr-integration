@@ -93,7 +93,10 @@ def hass(monkeypatch):
     )
     info = State("sensor.front_info", "ok", {"stream_Source": "rtsp://u:p@ring-mqtt:8554/abc_live"})
     return SimpleNamespace(
-        states=SimpleNamespace(async_all=lambda domain: [info]),
+        states=SimpleNamespace(
+            async_all=lambda domain: [info] if domain == "sensor" else [],
+            get=lambda entity_id: None,
+        ),
         config_entries=SimpleNamespace(
             async_entries=lambda domain: {
                 "reolink": [SimpleNamespace(entry_id="reo1", data={"host": "192.168.1.30"})],
@@ -264,3 +267,35 @@ def test_archive_finds_pcloud_files_by_name():
     )
     assert arch.path_of("missing.mp4") is None
     assert len(arch.paths()) == 3
+
+
+def test_ring_mqtt_stream_added_as_normal_camera(hass):
+    """A ring-mqtt RTSP stream added by hand (generic): Ring's sensors start its alarms."""
+    cam = {"id": "hof", "type": "generic", "ha_entity": "", "stream_id": "ring-mqtt:8554/abc_live"}
+    assert es.event_sensors(hass, [cam]) == {
+        "binary_sensor.front_motion": ("hof", "motion"),
+        "binary_sensor.front_ding": ("hof", "ding"),
+    }
+
+
+def test_sensors_linked_by_hand(hass):
+    """Any integration's sensor linked in the web UI - also one without a device."""
+    cam = {
+        "id": "garage",
+        "type": "generic",
+        "ha_entity": "",
+        "stream_id": "192.168.1.9:554/live",
+        "sensors": [
+            "binary_sensor.garten_alarm",  # another device's motion sensor
+            "event.haustuer_ding",  # a doorbell event entity
+            "binary_sensor.doorbell_person",  # a Reolink person detection
+            "binary_sensor.yaml_template",  # not in the entity registry
+            "light.not_a_sensor",
+        ],
+    }
+    assert es.event_sensors(hass, [cam]) == {
+        "binary_sensor.garten_alarm": ("garage", "motion"),
+        "event.haustuer_ding": ("garage", "ding"),
+        "binary_sensor.doorbell_person": ("garage", "person"),
+        "binary_sensor.yaml_template": ("garage", "motion"),
+    }

@@ -12,6 +12,10 @@
 * **Every other camera** taken over from Home Assistant (INSTAR, ONVIF, generic
   RTSP, ...): the motion / occupancy / doorbell sensors of its device. Alcedo's
   own motion detection on the stream works for these cameras in any case.
+  A ring-mqtt stream added as a normal RTSP camera gets the Ring sensors too.
+* **Sensors linked by hand** in the Alcedo web UI (camera settings, any
+  integration): the app lists them in the camera's ``sensors``. The web UI
+  gets the sensors to choose from with ``candidates()``.
 
 The Home Assistant device of an Alcedo camera is found by the takeover link
 ("ring:<device>", "reolink:<entry>:<channel>"), by the stream address (ring-mqtt
@@ -199,6 +203,22 @@ def _label(cam: dict[str, Any], entry: er.RegistryEntry) -> str | None:
     return None  # e.g. a vehicle while the camera only watches for persons
 
 
+def _device_class(hass: HomeAssistant, entry: er.RegistryEntry | None, entity_id: str) -> str:
+    if entry is not None and (entry.device_class or entry.original_device_class):
+        return str(entry.device_class or entry.original_device_class)
+    state = hass.states.get(entity_id)
+    return str(state.attributes.get("device_class") or "") if state is not None else ""
+
+
+def manual_label(hass: HomeAssistant, entity_id: str, entry: er.RegistryEntry | None) -> str:
+    """Label of a sensor linked by hand: doorbell, a detected object, or motion."""
+    device_class = _device_class(hass, entry, entity_id)
+    key = (entry.translation_key if entry is not None else None) or ""
+    if device_class == "doorbell" or key == "ding" or entity_id.endswith("_ding"):
+        return "ding"
+    return REOLINK_LABELS.get(key, "motion")
+
+
 def event_sensors(hass: HomeAssistant, cameras: list[dict[str, Any]]) -> dict[str, tuple[str, str]]:
     """binary_sensor / event entity id -> (Alcedo camera id, label)."""
     registry = er.async_get(hass)
@@ -212,12 +232,68 @@ def event_sensors(hass: HomeAssistant, cameras: list[dict[str, Any]]) -> dict[st
             found = _reolink_devices(hass, registry, devices, cam)
         else:  # INSTAR, generic RTSP, ...: the device of the camera taken over
             found = _linked_devices(registry, cam)
+            if ring := _ring_devices(hass, registry, cam):
+                # a ring-mqtt stream added as a normal camera: Ring's sensors start it
+                ring |= _ring_core_devices(hass, devices, cam, ring)
+                for device_id in ring:
+                    for entry in er.async_entries_for_device(registry, device_id):
+                        if entry.domain not in ("binary_sensor", "event") or entry.disabled:
+                            continue
+                        if (label := _label({**cam, "type": "ring"}, entry)) is not None:
+                            out[entry.entity_id] = (cam["id"], label)
         for device_id in found:
             for entry in er.async_entries_for_device(registry, device_id):
                 if entry.domain not in ("binary_sensor", "event") or entry.disabled:
                     continue
                 if (label := _label(cam, entry)) is not None:
                     out[entry.entity_id] = (cam["id"], label)
+    for cam in cameras:  # linked by hand in the web UI: these win
+        for entity_id in cam.get("sensors") or []:
+            entity_id = str(entity_id)
+            if entity_id.split(".")[0] in ("binary_sensor", "event"):
+                label = manual_label(hass, entity_id, registry.async_get(entity_id))
+                out[entity_id] = (cam["id"], label)
+    return out
+
+
+# binary sensors that can stand for an alarm (the others: doors, windows, batteries ...)
+ALARM_CLASSES = {"motion", "occupancy", "presence", "moving", "doorbell", "sound", "vibration"}
+ALARM_WORDS = re.compile(
+    r"motion|bewegung|person|human|people|vehicle|car|animal|pet|dog|cat|package|"
+    r"visitor|ding|doorbell|klingel|detect|occupan|presence|crossline|intrusion",
+    re.IGNORECASE,
+)
+
+
+def candidates(hass: HomeAssistant) -> list[dict[str, str]]:
+    """Sensors the web UI offers to link to a camera (motion, doorbells, detections)."""
+    registry = er.async_get(hass)
+    devices = dr.async_get(hass)
+    out = []
+    for state in [*hass.states.async_all("binary_sensor"), *hass.states.async_all("event")]:
+        entity_id = state.entity_id
+        entry = registry.async_get(entity_id)
+        if entry is not None and entry.disabled:
+            continue
+        device_class = _device_class(hass, entry, entity_id)
+        name = str(state.attributes.get("friendly_name") or entity_id)
+        key = (entry.translation_key if entry is not None else None) or ""
+        if not (
+            device_class in ALARM_CLASSES
+            or key in REOLINK_LABELS
+            or ALARM_WORDS.search(f"{entity_id} {name} {key}")
+        ):
+            continue
+        device = devices.async_get(entry.device_id) if entry and entry.device_id else None
+        out.append(
+            {
+                "entity_id": entity_id,
+                "name": name,
+                "device": (device.name_by_user or device.name or "") if device else "",
+                "integration": entry.platform if entry is not None else "",
+                "kind": manual_label(hass, entity_id, entry),
+            }
+        )
     return out
 
 
@@ -235,6 +311,13 @@ class EventSensors:
         self._warned: set[str] = set()
         self._unsubs: list[Callable[[], None]] = []
         self._unsub_track: Callable[[], None] | None = None
+        self._reported: Any = None  # what the app's web UI got last
+
+    @callback
+    def resend(self) -> None:
+        """The app (re)connected: it needs the sensor list again."""
+        self._reported = None
+        self._update()
 
     @callback
     def async_start(self) -> None:
@@ -274,6 +357,7 @@ class EventSensors:
                     "Alcedo cannot start events for it",
                     cam.get("name"),
                 )
+        self._report(sensors)
         if sensors == self.sensors:
             return
         self.sensors = sensors
@@ -288,6 +372,24 @@ class EventSensors:
             self._unsub_track = async_track_state_change_event(
                 self._hass, list(sensors), self._changed
             )
+
+    @callback
+    def _report(self, sensors: dict[str, tuple[str, str]]) -> None:
+        """Tell the app's web UI the sensors to choose from and the links in use."""
+        payload = {
+            "sensors": candidates(self._hass),
+            "links": {e: [c, label] for e, (c, label) in sensors.items()},
+        }
+        if payload == self._reported or not self._coordinator.connected:
+            return
+        self._reported = payload
+        self._hass.async_create_task(self._send_report(payload), eager_start=True)
+
+    async def _send_report(self, payload: dict[str, Any]) -> None:
+        try:
+            await self._client.ha_sensors(payload)
+        except AlcedoError as err:  # older app: no sensor list yet
+            _LOGGER.debug("App does not take the sensor list: %s", err)
 
     @callback
     def _changed(self, event: Event[EventStateChangedData]) -> None:

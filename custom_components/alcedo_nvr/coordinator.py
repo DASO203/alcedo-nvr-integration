@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 import logging
+import time
 from typing import Any
 
 import voluptuous as vol
@@ -28,6 +29,7 @@ from .const import (
     PCLOUD_SERVICE,
     POLL_MINUTES,
 )
+from .pcloud_status import join_remote, pcloud_sync
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -47,6 +49,7 @@ class AlcedoCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.connected = False
         self.pcloud_uploads = 0
         self.pcloud_last_error: str | None = None
+        self.pcloud_last_upload: float | None = None
         self.archive = PcloudArchive(hass, entry.entry_id, dict(entry.options))
 
     async def _async_update_data(self) -> dict[str, Any]:
@@ -57,6 +60,8 @@ class AlcedoCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             raise ConfigEntryAuthFailed(str(err)) from err
         except AlcedoError as err:
             raise UpdateFailed(str(err)) from err
+        # the app's web UI shows the pCloud status: keep it current (pCloud Sync settings)
+        self.hass.async_create_task(self._tell_pcloud_mode())
         last: dict[str, dict[str, Any]] = {}
         for event in events:  # newest first
             last.setdefault(event["camera"], event)
@@ -89,6 +94,8 @@ class AlcedoCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             await self.async_request_refresh()
             # (re)connected: hand the app the Home Assistant cameras right away
             self.config_entry.runtime_data.scanner.schedule(2)
+            if self.config_entry.runtime_data.sensors is not None:
+                self.config_entry.runtime_data.sensors.resend()  # and the sensor list
             return
         if kind == "archive_upload" and isinstance(message.get("event"), dict):
             # an alarm at the end of its retention that is not in pCloud yet
@@ -146,10 +153,29 @@ class AlcedoCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             return PCLOUD_OFF
         return mode
 
+    def pcloud_status(self) -> dict[str, Any]:
+        """What goes to pCloud and where - shown in the app's web UI."""
+        options = self.config_entry.options
+        sync = pcloud_sync(self.hass)
+        subfolder = options.get(CONF_PCLOUD_SUBFOLDER, DEFAULT_PCLOUD_SUBFOLDER)
+        remote = sync["remote_folder"] if sync else ""
+        return {
+            "installed": self.hass.services.has_service(PCLOUD_DOMAIN, PCLOUD_SERVICE),
+            "configured": options.get(CONF_PCLOUD_MODE, PCLOUD_OFF),
+            "folder": join_remote(remote, subfolder) if sync else None,
+            "snapshot": bool(options.get(CONF_PCLOUD_SNAPSHOT, True)),
+            "uploads": self.pcloud_uploads,
+            "last_upload": self.pcloud_last_upload,
+            "last_error": self.pcloud_last_error,
+            "sync": sync,
+        }
+
     async def _tell_pcloud_mode(self) -> None:
         """The app waits for the pCloud upload before it deletes an alarm locally."""
         try:
-            await self.client.archive_mode(self.pcloud_mode(), self.archive.available)
+            await self.client.archive_mode(
+                self.pcloud_mode(), self.archive.available, self.pcloud_status()
+            )
         except AlcedoError as err:  # older app: no archive yet
             _LOGGER.debug("App does not take the pCloud mode: %s", err)
 
@@ -221,6 +247,7 @@ class AlcedoCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     self.archive.record(event, kind, remote)
                 uploaded.append(remote)
                 self.pcloud_uploads += 1
+                self.pcloud_last_upload = time.time()
                 self.pcloud_last_error = None
             except Exception as err:
                 failed = True
@@ -232,6 +259,8 @@ class AlcedoCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 await self.client.archived(event["id"], uploaded)
             except AlcedoError as err:
                 _LOGGER.debug("App does not take the upload report: %s", err)
+        if uploaded or failed:
+            await self._tell_pcloud_mode()  # the app's web UI shows the last upload
         self.async_update_listeners()
 
 
