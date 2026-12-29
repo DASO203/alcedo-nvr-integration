@@ -14,6 +14,17 @@
 
 > Voraussetzung ist die App **Alcedo NVR**. Sie übernimmt Aufnahme, Erkennung und die lokale KI. Diese Integration stellt die Ergebnisse in Home Assistant bereit.
 
+## Screenshots
+
+<p align="center"><img src="docs/images/dashboard.jpg" alt="Dashboard mit Zeitverlauf-Karte, Kameras und Sensoren"><br>Dashboard mit Zeitverlauf-Karte, Kameras und Sensoren</p>
+
+<table>
+<tr><td width="50%" align="center" valign="top"><img src="docs/images/timeline-card.jpg" alt="Zeitverlauf-Karte: Klick auf einen Alarm spielt ihn ab"><br>Zeitverlauf-Karte: Klick auf einen Alarm spielt ihn ab</td><td width="50%" align="center" valign="top"><img src="docs/images/media-browser.jpg" alt="Alarme im Medien-Browser"><br>Alarme im Medien-Browser</td></tr>
+<tr><td width="50%" align="center" valign="top"><img src="docs/images/camera-device.jpg" alt="Ein Gerät pro Kamera"><br>Ein Gerät pro Kamera</td><td width="50%" align="center" valign="top"><img src="docs/images/integration.jpg" alt="Die Integration"><br>Die Integration</td></tr>
+</table>
+
+<sub>Die Oberfläche ist echt (App 0.9.28, Integration 0.9.7), gezeigt mit Demo-Daten und [gemeinfreien Fotos](docs/images/CREDITS.md) als Kamerabildern.</sub>
+
 ## Funktionen
 
 **Kameras übernehmen statt neu eintragen:** Kameras, die Home Assistant schon kennt (Reolink-Integration, Generische Kamera/RTSP, ring-mqtt …), werden beim Einrichten angeboten und später automatisch als *Entdeckt* gemeldet.

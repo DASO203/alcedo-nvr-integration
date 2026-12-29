@@ -14,6 +14,17 @@
 
 > Requires the **Alcedo NVR app** (recording, detection, local AI). This integration brings the results into Home Assistant.
 
+## Screenshots
+
+<p align="center"><img src="docs/images/dashboard.jpg" alt="Dashboard with timeline card, cameras and sensors"><br>Dashboard with timeline card, cameras and sensors</p>
+
+<table>
+<tr><td width="50%" align="center" valign="top"><img src="docs/images/timeline-card.jpg" alt="Timeline card: click an alarm to play it"><br>Timeline card: click an alarm to play it</td><td width="50%" align="center" valign="top"><img src="docs/images/media-browser.jpg" alt="Alarms in the media browser"><br>Alarms in the media browser</td></tr>
+<tr><td width="50%" align="center" valign="top"><img src="docs/images/camera-device.jpg" alt="One device per camera"><br>One device per camera</td><td width="50%" align="center" valign="top"><img src="docs/images/integration.jpg" alt="The integration"><br>The integration</td></tr>
+</table>
+
+<sub>The interface is the real one (app 0.9.28, integration 0.9.7), with demo data and [public domain photos](docs/images/CREDITS.md) as camera pictures.</sub>
+
 ## Features
 
 - **Takes over cameras that already exist in Home Assistant** (Reolink integration, Generic camera / RTSP, ring-mqtt): offered during setup and later as *Discovered* – no second setup
